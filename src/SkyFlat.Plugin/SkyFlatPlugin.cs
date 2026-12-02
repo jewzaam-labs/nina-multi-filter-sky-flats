@@ -9,11 +9,14 @@ namespace SkyFlat.Plugin;
 [Export(typeof(IPluginManifest))]
 public class SkyFlatPlugin : PluginBase
 {
-    public static PlannerViewModel Model { get; private set; }
+    static PlannerViewModel model;
+    static readonly object gate = new();
+    /// <summary>Shared by the manifest and the dockable, whichever MEF builds first.</summary>
+    public static PlannerViewModel GetModel(IProfileService ps) { lock (gate) return model ??= new PlannerViewModel(ps); }
 
     [ImportingConstructor]
     public SkyFlatPlugin(IProfileService profileService)
     {
-        Model = new PlannerViewModel(profileService);
+        GetModel(profileService);
     }
 }

@@ -15,7 +15,7 @@ public record Passband(double CenterNm, double WidthNm, double Peak = 0.9)
             if (f.Length is < 2 or > 3
                 || !double.TryParse(f[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var c)
                 || !double.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
-                || !(c >= 300 && c <= 1000 && w > 0 && w <= 700))
+                || !(w > 0 && c - w / 2 >= 300 && c + w / 2 <= 1000))
                 throw new FormatException($"Bad passband '{part}': use centre/width[/peak], e.g. 656.3/3.5");
             double peak = 0.9;
             if (f.Length == 3 && (!double.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out peak) || !(peak > 0 && peak <= 1)))

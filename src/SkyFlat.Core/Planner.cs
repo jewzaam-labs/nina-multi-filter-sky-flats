@@ -13,6 +13,7 @@ public static class Planner
     public static List<PlanRow> Plan(Rig rig, double tMin, double tMax, IEnumerable<FilterDef> filters,
                                      double lat, double lon, DateTime nowUtc, TimeZoneInfo tz)
     {
+        nowUtc = DateTime.SpecifyKind(nowUtc.ToUniversalTime(), DateTimeKind.Utc);
         double sun = Sun.Elevation(nowUtc, lat, lon);
         var rows = new List<PlanRow>();
         foreach (var f in filters)

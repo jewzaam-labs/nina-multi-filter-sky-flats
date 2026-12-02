@@ -75,10 +75,17 @@ public class PlannerViewModel : INotifyPropertyChanged
         s = Load();
         Filters = new ObservableCollection<FilterRow>(s.Filters ?? new List<FilterRow>());
         RefreshCommand = new Cmd(_ => Refresh());
-        AddCommand = new Cmd(_ => Filters.Add(new FilterRow { Name = "New", Passbands = "550/100/0.95" }));
+        AddCommand = new Cmd(_ => { Filters.Add(new FilterRow { Name = "New", Passbands = "550/100/0.95" }); Refresh(); });
         RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
         ImportCommand = new Cmd(_ => Import());
         Refresh();
+        try
+        {   // Keep "Now" and "Sun now" current while the panel is open.
+            var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, System.Windows.Application.Current.Dispatcher) { Interval = TimeSpan.FromMinutes(1) };
+            timer.Tick += (_, _) => Refresh(false);
+            timer.Start();
+        }
+        catch (Exception e) { Logger.Warning("SkyFlat: no auto-refresh: " + e.Message); }
     }
 
     static PlannerSettings Load()
@@ -107,8 +114,10 @@ public class PlannerViewModel : INotifyPropertyChanged
         catch (Exception e) { Set("Import failed: " + e.Message, "", ""); }
     }
 
-    public void Refresh()
+    public void Refresh(bool log = true)
     {
+        try { Save(); }
+        catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
         try
         {
             var p = profile.ActiveProfile;
@@ -118,9 +127,9 @@ public class PlannerViewModel : INotifyPropertyChanged
             double fr = s.FocalRatio > 0 ? s.FocalRatio : p.TelescopeSettings.FocalRatio;
             if (!(fr > 0 && double.IsFinite(fr))) { Set("Set the focal ratio (the NINA profile has none).", "", ""); return; }
             if (!(Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180) || (lat == 0 && lon == 0)) { Set("Set a valid site latitude/longitude (the NINA profile has none, or it is out of range).", "", ""); return; }
-            if (!(s.PixelUm > 0 && s.Throughput > 0 && s.FillPercent > 0 && s.FillPercent <= 100 && s.MinExposure > 0 && s.MaxExposure > s.MinExposure
-                  && s.Gain >= 0 && s.Gain <= 600 && double.IsFinite(s.PixelUm + s.Throughput + s.FillPercent + s.MaxExposure + s.Gain + s.SkyOffsetMag)))
-            { Set("Check the numbers: pixel, throughput, target % (1-100), gain (0-600) and min < max exposure must be valid.", "", ""); return; }
+            if (!(s.PixelUm >= 0.5 && s.PixelUm <= 50 && s.Throughput > 0 && s.Throughput <= 1 && s.FillPercent > 0 && s.FillPercent <= 100 && s.MinExposure > 0 && s.MaxExposure > s.MinExposure
+                  && s.Gain >= 0 && s.Gain <= 600 && double.IsFinite(s.MaxExposure) && double.IsFinite(s.Gain) && double.IsFinite(s.SkyOffsetMag) && double.IsFinite(s.FillPercent)))
+            { Set("Check the numbers: pixel 0.5-50 um, throughput 0-1, target % 1-100, gain 0-600, and min < max exposure.", "", ""); return; }
             double pressure = 1013.25 * Math.Pow(1 - 2.25577e-5 * Math.Clamp(double.IsNaN(elev) ? 0 : elev, -400, 9000), 5.25588);
             var rig = new Rig(fr, s.PixelUm, s.Throughput, s.Gain, s.FillPercent / 100, s.SkyOffsetMag, pressure);
             var now = DateTime.UtcNow;
@@ -131,9 +140,7 @@ public class PlannerViewModel : INotifyPropertyChanged
             double sun = Sun.Elevation(now, lat, lon);
             string optics = $"f/{fr:0.0#}, {s.PixelUm:0.##} um, gain {s.Gain:0}, site {lat:0.00},{lon:0.00} {elev:0} m ({pressure:0} hPa); Sun now {sun:0.0}°; exposure {s.MinExposure:0.##}-{s.MaxExposure:0.##} s at {s.FillPercent:0}%";
             Set("Zenith estimate, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. Times are local.", sb.ToString(), optics);
-            Logger.Info("SkyFlat: " + optics + "\n" + sb);
-            try { Save(); }
-            catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
+            if (log) Logger.Info("SkyFlat: " + optics + "\n" + sb);
         }
         catch (Exception e) { Logger.Error("SkyFlat: refresh failed", e); Set("Failed: " + e.Message, "", ""); }
     }
