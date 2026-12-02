@@ -75,6 +75,21 @@ public class ModelTests
         Assert.Throws<FormatException>(() => Passband.ParseList("656/0"));
         Assert.Throws<FormatException>(() => Passband.ParseList("656/3/1.5"));
         Assert.Throws<FormatException>(() => Passband.ParseList(""));
+        Assert.Throws<FormatException>(() => Passband.ParseList("NaN/4"));
+        Assert.Throws<FormatException>(() => Passband.ParseList("656/4/NaN"));
+        Assert.Throws<FormatException>(() => Passband.ParseList("656/Infinity"));
+    }
+
+    [Fact]
+    public void BrightEverywhereIsReportedAsTooBright() =>
+        Assert.Equal(WindowKind.TooBright, Model.FindWindow(Example, new[] { L }, 1e7, 2e7).Kind);
+
+    [Fact]
+    public void PlannerHandlesBlankPassbandsAndTooBright()
+    {
+        var rows = Planner.Plan(Example, 1e7, 2e7, new[] { new FilterDef("L", "552.5/265/0.95") }, 35.8, -78.6,
+            new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
+        Assert.Contains("too bright", rows[0].Window);
     }
 
     [Fact]

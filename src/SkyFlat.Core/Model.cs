@@ -15,10 +15,10 @@ public record Passband(double CenterNm, double WidthNm, double Peak = 0.9)
             if (f.Length is < 2 or > 3
                 || !double.TryParse(f[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var c)
                 || !double.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
-                || c < 300 || c > 1000 || w <= 0 || w > 700)
+                || !(c >= 300 && c <= 1000 && w > 0 && w <= 700))
                 throw new FormatException($"Bad passband '{part}': use centre/width[/peak], e.g. 656.3/3.5");
             double peak = 0.9;
-            if (f.Length == 3 && (!double.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out peak) || peak <= 0 || peak > 1))
+            if (f.Length == 3 && (!double.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out peak) || !(peak > 0 && peak <= 1)))
                 throw new FormatException($"Bad peak transmission in '{part}': use 0..1");
             list.Add(new Passband(c, w, peak));
         }
@@ -59,7 +59,7 @@ public static class Model
     /// <summary>Camera e-/ADU at a ZWO gain setting (0.1 dB steps, anchored at the ITL value for gain 20).</summary>
     public static double ElectronsPerAdu(double gain) => 0.60 * Math.Pow(10, -(gain - 20) / 200);
 
-    /// <summary>Zenith sky surface brightness in AB mag/arcsec^2 at wavelength nm for Sun elevation h (deg). Below -5 deg the fit is extrapolated linearly.</summary>
+    /// <summary>Zenith sky surface brightness in AB mag/arcsec^2 at wavelength nm for Sun elevation h (deg). Above -5 deg (z under 95) the fit is extrapolated linearly with Patat's slope gamma.</summary>
     public static double SkyAb(double nm, double hDeg, double pressureHpa)
     {
         double z = 90 - Math.Clamp(hDeg, MinH, MaxH), d = z - 95;
@@ -103,7 +103,8 @@ public static class Model
     {
         double tTop = Exposure(rig, bands, MaxH), tBot = Exposure(rig, bands, MinH);
         if (tTop > tMax) return new Window(null, null, WindowKind.TooDim);
-        double? open = tTop > tMin ? null : tBot < tMin ? MinH : Solve(rig, bands, tMin);
+        if (tBot < tMin) return new Window(null, null, WindowKind.TooBright);
+        double? open = tTop > tMin ? null : Solve(rig, bands, tMin);
         double? close = tBot < tMax ? null : Solve(rig, bands, tMax);
         return new Window(open, close, WindowKind.Ok);
     }
@@ -128,7 +129,7 @@ public static class Model
     }
 }
 
-public enum WindowKind { Ok, TooDim }
+public enum WindowKind { Ok, TooDim, TooBright }
 
 /// <param name="Open">Sun elevation where the window opens at dusk (higher Sun); null = above 0 deg, outside the model.</param>
 /// <param name="Close">Sun elevation where it closes (lower Sun); null = below -15 deg, outside the model.</param>

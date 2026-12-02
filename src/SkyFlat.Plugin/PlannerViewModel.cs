@@ -73,10 +73,10 @@ public class PlannerViewModel : INotifyPropertyChanged
     {
         profile = profileService;
         s = Load();
-        Filters = new ObservableCollection<FilterRow>(s.Filters);
+        Filters = new ObservableCollection<FilterRow>(s.Filters ?? new List<FilterRow>());
         RefreshCommand = new Cmd(_ => Refresh());
         AddCommand = new Cmd(_ => Filters.Add(new FilterRow { Name = "New", Passbands = "550/100/0.95" }));
-        RemoveCommand = new Cmd(o => { if (o is FilterRow r) Filters.Remove(r); });
+        RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
         ImportCommand = new Cmd(_ => Import());
         Refresh();
     }
@@ -112,25 +112,28 @@ public class PlannerViewModel : INotifyPropertyChanged
         try
         {
             var p = profile.ActiveProfile;
+            if ((s.Lat is null) != (s.Lon is null)) { Set("Enter both site latitude and longitude, or leave both blank to use the NINA profile.", "", ""); return; }
             double lat = s.Lat ?? p.AstrometrySettings.Latitude, lon = s.Lon ?? p.AstrometrySettings.Longitude;
             double elev = s.ElevM ?? p.AstrometrySettings.Elevation;
             double fr = s.FocalRatio > 0 ? s.FocalRatio : p.TelescopeSettings.FocalRatio;
-            if (!(fr > 0) || double.IsInfinity(fr)) { Set("Set the focal ratio (the NINA profile has none).", "", ""); return; }
-            if (lat == 0 && lon == 0 && s.Lat is null) { Set("Set the site latitude/longitude (the NINA profile has none).", "", ""); return; }
-            if (!(s.PixelUm > 0 && s.Throughput > 0 && s.FillPercent > 0 && s.FillPercent <= 100 && s.MinExposure > 0 && s.MaxExposure > s.MinExposure))
-            { Set("Check the numbers: pixel, throughput, target % (1-100) and min < max exposure must be positive.", "", ""); return; }
+            if (!(fr > 0 && double.IsFinite(fr))) { Set("Set the focal ratio (the NINA profile has none).", "", ""); return; }
+            if (!(Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180) || (lat == 0 && lon == 0)) { Set("Set a valid site latitude/longitude (the NINA profile has none, or it is out of range).", "", ""); return; }
+            if (!(s.PixelUm > 0 && s.Throughput > 0 && s.FillPercent > 0 && s.FillPercent <= 100 && s.MinExposure > 0 && s.MaxExposure > s.MinExposure
+                  && s.Gain >= 0 && s.Gain <= 600 && double.IsFinite(s.PixelUm + s.Throughput + s.FillPercent + s.MaxExposure + s.Gain + s.SkyOffsetMag)))
+            { Set("Check the numbers: pixel, throughput, target % (1-100), gain (0-600) and min < max exposure must be valid.", "", ""); return; }
             double pressure = 1013.25 * Math.Pow(1 - 2.25577e-5 * Math.Clamp(double.IsNaN(elev) ? 0 : elev, -400, 9000), 5.25588);
             var rig = new Rig(fr, s.PixelUm, s.Throughput, s.Gain, s.FillPercent / 100, s.SkyOffsetMag, pressure);
             var now = DateTime.UtcNow;
-            var rows = Planner.Plan(rig, s.MinExposure, s.MaxExposure, Filters.Select(f => new FilterDef(f.Name, f.Passbands)), lat, lon, now, TimeZoneInfo.Local);
+            var rows = Planner.Plan(rig, s.MinExposure, s.MaxExposure, Filters.Select(f => new FilterDef(f.Name ?? "", f.Passbands ?? "")), lat, lon, now, TimeZoneInfo.Local);
             var sb = new StringBuilder();
             sb.AppendLine($"{"Filter",-8}{"Now",-10}{"Window (Sun elevation)",-44}{"Dusk",-24}Dawn");
             foreach (var r in rows) sb.AppendLine($"{r.Name,-8}{r.Now,-10}{r.Window,-44}{r.Dusk,-24}{r.Dawn}");
             double sun = Sun.Elevation(now, lat, lon);
             string optics = $"f/{fr:0.0#}, {s.PixelUm:0.##} um, gain {s.Gain:0}, site {lat:0.00},{lon:0.00} {elev:0} m ({pressure:0} hPa); Sun now {sun:0.0}°; exposure {s.MinExposure:0.##}-{s.MaxExposure:0.##} s at {s.FillPercent:0}%";
             Set("Zenith estimate, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. Times are local.", sb.ToString(), optics);
-            Save();
             Logger.Info("SkyFlat: " + optics + "\n" + sb);
+            try { Save(); }
+            catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
         }
         catch (Exception e) { Logger.Error("SkyFlat: refresh failed", e); Set("Failed: " + e.Message, "", ""); }
     }

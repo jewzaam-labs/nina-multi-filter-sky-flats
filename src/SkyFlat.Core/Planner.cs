@@ -30,6 +30,11 @@ public static class Planner
                 rows.Add(new PlanRow(f.Name, now, "too dim: raise max exposure", "", ""));
                 continue;
             }
+            if (w.Kind == WindowKind.TooBright)
+            {
+                rows.Add(new PlanRow(f.Name, now, "too bright: lower min exposure", "", ""));
+                continue;
+            }
             string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "");
             // Window ends are model limits when null: use them as the clock bounds too.
             double hOpen = w.Open ?? Model.MaxH, hClose = w.Close ?? Model.MinH;
@@ -45,8 +50,8 @@ public static class Planner
         var horizon = TimeSpan.FromHours(36);
         var a = Sun.NextCrossing(nowUtc, horizon, lat, lon, first, descending);
         var b = Sun.NextCrossing(nowUtc, horizon, lat, lon, second, descending);
-        if (a is null || b is null) return "none";
-        if (b < a) a = nowUtc; // already inside the window
+        if (b is null) return a is null ? "none" : Clock(a.Value, nowUtc, tz) + "-?";
+        if (a is null || b < a) a = nowUtc; // already inside the window
         return $"{Clock(a.Value, nowUtc, tz)}-{Clock(b.Value, nowUtc, tz)}";
     }
 
