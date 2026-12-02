@@ -127,13 +127,19 @@ public class PlannerViewModel : INotifyPropertyChanged
         return new();
     }
 
+    string lastSaved;
+
+    /// <summary>Writes settings only when they changed (called every minute by the timer, so edits persist without a Recalculate).</summary>
     void Save()
     {
         s.Filters = Filters.ToList();
+        var json = JsonSerializer.Serialize(s, Json);
+        if (json == lastSaved) return;
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
         var tmp = SettingsPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
+        File.WriteAllText(tmp, json);
         File.Move(tmp, SettingsPath, true); // atomic enough: a crash never leaves a truncated settings.json
+        lastSaved = json;
     }
 
     void Import()
@@ -175,17 +181,15 @@ public class PlannerViewModel : INotifyPropertyChanged
 
     public void Refresh(bool log = true)
     {
-        if (log)
-        {
-            try { Save(); }
-            catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
-        }
+        try { Save(); }
+        catch (Exception e) { if (log) Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
         EnsureTimer();
         try
         {
             if (!TryBuildContext(out var c, out var err)) { Set(err, "", ""); return; }
             var now = SkyClock.UtcNow;
             var rows = Planner.Plan(c.Rig, c.MinExposure, c.MaxExposure, Filters.Select(f => f.ToDef()), c.Lat, c.Lon, now, TimeZoneInfo.Local);
+            if (rows.Count == 0) { Set("Add a filter below.", "", ""); return; }
             var sb = new StringBuilder();
             int wName = Math.Max(6, rows.Max(r => r.Name.Length)) + 2, wNow = Math.Max(3, rows.Max(r => r.Now.Length)) + 2,
                 wWin = Math.Max(22, rows.Max(r => r.Window.Length)) + 2, wDusk = Math.Max(4, rows.Max(r => r.Dusk.Length)) + 2;
@@ -193,7 +197,7 @@ public class PlannerViewModel : INotifyPropertyChanged
             foreach (var r in rows) sb.AppendLine(r.Name.PadRight(wName) + r.Now.PadRight(wNow) + r.Window.PadRight(wWin) + r.Dusk.PadRight(wDusk) + r.Dawn);
             double sun = Sun.Elevation(now, c.Lat, c.Lon);
             string optics = $"f/{c.Rig.FocalRatio:0.0#}, {c.Rig.PixelUm:0.##} um, gain {c.Rig.Gain:0}, site {c.Lat:0.00},{c.Lon:0.00} ({c.Rig.PressureHpa:0} hPa); Sun now {sun:0.0}°; exposure {c.MinExposure:0.##}-{c.MaxExposure:0.##} s at {s.FillPercent:0}%";
-            Set("Zenith estimate, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. The Sun elevation is what matters; clock times shift day to day.", sb.ToString(), optics);
+            Set("Zenith estimate for an ASI2600/IMX571-class camera, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. The Sun elevation is what matters; clock times shift day to day.", sb.ToString(), optics);
             if (log) Logger.Info("SkyFlat: " + optics + "\n" + sb);
         }
         catch (Exception e) { Logger.Error("SkyFlat: refresh failed", e); Set("Failed: " + e.Message, "", ""); }

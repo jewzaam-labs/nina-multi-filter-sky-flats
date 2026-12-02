@@ -106,25 +106,35 @@ public class PlannedSkyFlats : SequenceItem
         RaisePropertyChanged(nameof(SelectedFilters));
     }
 
+    public override void AfterParentChanged() => RebuildChoices();
+
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         var model = SkyFlatPlugin.GetModel(profile);
         if (!model.TryBuildContext(out var c, out var err)) throw new SequenceEntityFailedException("Planned Sky Flats: " + err);
         var chosen = model.Filters.Where(f => selected.Contains(f.Name)).Select(f => f.ToDef()).ToList();
-        if (chosen.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: tick at least one filter");
+        foreach (var gone in selected.Where(n => model.Filters.All(f => f.Name != n)))
+            Logger.Warning($"SkyFlat: ticked filter '{gone}' is not in the Sky Flat Planner panel and is ignored");
+        if (chosen.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: tick at least one filter that is listed in the Sky Flat Planner panel");
         if (FlatsPerFilter < 1) throw new SequenceEntityFailedException("Planned Sky Flats: flats per filter must be at least 1");
+        if (SlewToPointing && !(PointingAltitude >= 0 && PointingAltitude <= 88)) throw new SequenceEntityFailedException("Planned Sky Flats: pointing altitude must be 0-88 degrees");
 
         bool descending = !Scheduler.IsRising(SkyClock.UtcNow, c.Lat, c.Lon);
         var (steps, skipped) = Scheduler.Order(c.Rig, c.MinExposure, c.MaxExposure, chosen, descending);
         foreach (var s in skipped) { Logger.Warning("SkyFlat: skipped " + s); Notification.ShowWarning("Sky flats skipped: " + s); }
         Logger.Info($"SkyFlat: {(descending ? "dusk" : "dawn")} run, order: " + string.Join(", ", steps.Select(s => $"{s.Filter.Name} (Sun {s.StartElevation:0.0}° to {s.EndElevation:0.0}°)")));
 
+        if (steps.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: no chosen filter has a usable window (see the log for the reasons)");
+        int done = 0;
+        double? slewedAz = null;
         foreach (var step in steps)
         {
             if (!await WaitForWindow(step, descending, c, progress, token)) continue;
-            if (SlewToPointing) await Slew(c, token);
-            await RunFilter(step, c, progress, token);
+            if (SlewToPointing) slewedAz = await Slew(c, slewedAz, token);
+            await RunFilter(step, descending, c, progress, token);
+            done++;
         }
+        if (done == 0) throw new SequenceEntityFailedException("Planned Sky Flats: every filter window had already passed, no flats were taken");
     }
 
     /// <summary>Waits until the Sun reaches the filter's start elevation. False when the window has already passed.</summary>
@@ -149,17 +159,20 @@ public class PlannedSkyFlats : SequenceItem
         }
     }
 
-    async Task Slew(RunContext c, CancellationToken token)
+    /// <summary>Slews to the anti-solar point; skipped while the Sun has moved less than 10 degrees in azimuth since the last slew. Returns the azimuth now pointed at.</summary>
+    async Task<double?> Slew(RunContext c, double? lastAz, CancellationToken token)
     {
         var sun = Sun.Position(SkyClock.UtcNow, c.Lat, c.Lon);
         var point = Pointing.Find(sun.Azimuth, PointingAltitude, c.Horizon);
         if (point is null) throw new SequenceEntityFailedException("Planned Sky Flats: no anti-solar point clears the horizon");
+        if (lastAz is { } last && Math.Abs(((point.Value.Az - last + 540) % 360) - 180) < 10) return lastAz;
         var topo = new TopocentricCoordinates(Angle.ByDegree(point.Value.Az), Angle.ByDegree(point.Value.Alt), Angle.ByDegree(c.Lat), Angle.ByDegree(c.Lon), c.Elevation);
         Logger.Info($"SkyFlat: slewing to alt {point.Value.Alt:0.0}° az {point.Value.Az:0.0}°");
         if (!await telescope.SlewToCoordinatesAsync(topo, token)) throw new SequenceEntityFailedException("Planned Sky Flats: the slew failed");
+        return point.Value.Az;
     }
 
-    async Task RunFilter(FlatStep step, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
+    async Task RunFilter(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         var info = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.FirstOrDefault(f => f.Name == step.Filter.Name)
             ?? throw new SequenceEntityFailedException($"Planned Sky Flats: filter '{step.Filter.Name}' is not in the NINA filter wheel list");
@@ -174,7 +187,27 @@ public class PlannedSkyFlats : SequenceItem
         shot.Gain = c.Gain;
         flat.AttachNewParent(Parent);
         Logger.Info($"SkyFlat: {step.Filter.Name} x{FlatsPerFilter}, first exposure {step.FirstExposure:0.00} s");
-        await flat.Run(progress, token);
+        // Stop this filter when the Sun leaves its window, so later flats are not saturated or starved.
+        using var windowEnd = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var watcher = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), windowEnd.Token);
+                    if (Scheduler.Decide(step, descending, Sun.Elevation(SkyClock.UtcNow, c.Lat, c.Lon)) == StepState.Missed) { windowEnd.Cancel(); return; }
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+        try { await flat.Run(progress, windowEnd.Token); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            Logger.Warning($"SkyFlat: {step.Filter.Name} window closed before all flats were taken");
+            Notification.ShowWarning($"Sky flats: {step.Filter.Name} window closed early");
+        }
+        finally { windowEnd.Cancel(); await watcher; }
     }
 
     public override object Clone() => new PlannedSkyFlats(this);
