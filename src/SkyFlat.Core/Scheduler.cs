@@ -9,6 +9,13 @@ public enum StepState { Wait, Go, Missed }
 
 public static class Scheduler
 {
+    /// <summary>True for a dusk run (Sun going down to the next window), false for dawn. Below the model range the next window is always dawn; above the horizon always dusk.</summary>
+    public static bool IsDusk(DateTime utc, double lat, double lon)
+    {
+        double e = Sun.Elevation(utc, lat, lon);
+        return e < Model.MinH ? false : e > Model.MaxH ? true : !IsRising(utc, lat, lon);
+    }
+
     public static bool IsRising(DateTime utc, double lat, double lon) =>
         Sun.Elevation(utc.AddMinutes(1), lat, lon) > Sun.Elevation(utc, lat, lon);
 

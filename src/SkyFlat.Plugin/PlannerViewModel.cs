@@ -123,7 +123,11 @@ public class PlannerViewModel : INotifyPropertyChanged
     static PlannerSettings Load()
     {
         try { if (File.Exists(SettingsPath)) return JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(SettingsPath), Json) ?? new(); }
-        catch (Exception e) { Logger.Warning("SkyFlat: could not read settings, using defaults: " + e.Message); }
+        catch (Exception e)
+        {
+            Logger.Warning("SkyFlat: could not read settings, using defaults (old file kept as .bad): " + e.Message);
+            try { File.Move(SettingsPath, SettingsPath + ".bad", true); } catch { }
+        }
         return new();
     }
 
@@ -150,7 +154,7 @@ public class PlannerViewModel : INotifyPropertyChanged
                 if (!string.IsNullOrWhiteSpace(f.Name) && !Filters.Any(x => x.Name == f.Name))
                 {
                     var (kind, width) = Core.Filters.Detect(f.Name);
-                    Filters.Add(new FilterRow { Name = f.Name, Kind = kind, WidthNm = width ?? 5 });
+                    Filters.Add(new FilterRow { Name = f.Name, Kind = kind, WidthNm = width is null ? 5 : Core.Filters.WidthChoices.OrderBy(w => Math.Abs(w - width.Value)).First() });
                 }
             Refresh();
         }

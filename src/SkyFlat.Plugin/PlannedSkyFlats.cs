@@ -112,14 +112,14 @@ public class PlannedSkyFlats : SequenceItem
     {
         var model = SkyFlatPlugin.GetModel(profile);
         if (!model.TryBuildContext(out var c, out var err)) throw new SequenceEntityFailedException("Planned Sky Flats: " + err);
-        var chosen = model.Filters.Where(f => selected.Contains(f.Name)).Select(f => f.ToDef()).ToList();
+        var chosen = model.Filters.Where(f => selected.Contains(f.Name)).DistinctBy(f => f.Name).Select(f => f.ToDef()).ToList();
         foreach (var gone in selected.Where(n => model.Filters.All(f => f.Name != n)))
             Logger.Warning($"SkyFlat: ticked filter '{gone}' is not in the Sky Flat Planner panel and is ignored");
         if (chosen.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: tick at least one filter that is listed in the Sky Flat Planner panel");
         if (FlatsPerFilter < 1) throw new SequenceEntityFailedException("Planned Sky Flats: flats per filter must be at least 1");
         if (SlewToPointing && !(PointingAltitude >= 0 && PointingAltitude <= 88)) throw new SequenceEntityFailedException("Planned Sky Flats: pointing altitude must be 0-88 degrees");
 
-        bool descending = !Scheduler.IsRising(SkyClock.UtcNow, c.Lat, c.Lon);
+        bool descending = Scheduler.IsDusk(SkyClock.UtcNow, c.Lat, c.Lon);
         var (steps, skipped) = Scheduler.Order(c.Rig, c.MinExposure, c.MaxExposure, chosen, descending);
         foreach (var s in skipped) { Logger.Warning("SkyFlat: skipped " + s); Notification.ShowWarning("Sky flats skipped: " + s); }
         Logger.Info($"SkyFlat: {(descending ? "dusk" : "dawn")} run, order: " + string.Join(", ", steps.Select(s => $"{s.Filter.Name} (Sun {s.StartElevation:0.0}° to {s.EndElevation:0.0}°)")));
@@ -127,12 +127,18 @@ public class PlannedSkyFlats : SequenceItem
         if (steps.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: no chosen filter has a usable window (see the log for the reasons)");
         int done = 0;
         double? slewedAz = null;
+        var slewedAt = DateTime.MinValue;
         foreach (var step in steps)
         {
             if (!await WaitForWindow(step, descending, c, progress, token)) continue;
-            if (SlewToPointing) slewedAz = await Slew(c, slewedAz, token);
-            await RunFilter(step, descending, c, progress, token);
-            done++;
+            if (SlewToPointing)
+            {
+                bool stale = slewedAz is null || SkyClock.UtcNow - slewedAt > TimeSpan.FromMinutes(10);
+                var az = await Slew(c, stale ? null : slewedAz, token); // skipped while the Sun has barely moved
+                if (stale || az != slewedAz) slewedAt = SkyClock.UtcNow;
+                slewedAz = az;
+            }
+            if (await RunFilter(step, descending, c, progress, token)) done++;
         }
         if (done == 0) throw new SequenceEntityFailedException("Planned Sky Flats: every filter window had already passed, no flats were taken");
     }
@@ -172,7 +178,7 @@ public class PlannedSkyFlats : SequenceItem
         return point.Value.Az;
     }
 
-    async Task RunFilter(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
+    async Task<bool> RunFilter(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         var info = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.FirstOrDefault(f => f.Name == step.Filter.Name)
             ?? throw new SequenceEntityFailedException($"Planned Sky Flats: filter '{step.Filter.Name}' is not in the NINA filter wheel list");
@@ -208,6 +214,9 @@ public class PlannedSkyFlats : SequenceItem
             Notification.ShowWarning($"Sky flats: {step.Filter.Name} window closed early");
         }
         finally { windowEnd.Cancel(); await watcher; }
+        int taken = flat.GetIterations().CompletedIterations;
+        Logger.Info($"SkyFlat: {step.Filter.Name} finished, {taken} of {FlatsPerFilter} flats");
+        return taken > 0;
     }
 
     public override object Clone() => new PlannedSkyFlats(this);

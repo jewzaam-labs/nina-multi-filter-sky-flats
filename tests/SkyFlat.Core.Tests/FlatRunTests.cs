@@ -62,6 +62,16 @@ public class FlatRunTests
     }
 
     [Fact]
+    public void RunDirectionFollowsTheNextWindow()
+    {
+        double lat = 35.78, lon = -78.64;
+        Assert.False(Scheduler.IsDusk(new DateTime(2026, 12, 2, 5, 0, 0, DateTimeKind.Utc), lat, lon));  // night: next is dawn
+        Assert.True(Scheduler.IsDusk(new DateTime(2026, 12, 2, 18, 0, 0, DateTimeKind.Utc), lat, lon));  // afternoon: dusk
+        Assert.True(Scheduler.IsDusk(new DateTime(2026, 12, 2, 22, 2, 0, DateTimeKind.Utc), lat, lon));  // twilight, Sun falling
+        Assert.False(Scheduler.IsDusk(new DateTime(2026, 12, 2, 11, 55, 0, DateTimeKind.Utc), lat, lon)); // twilight, Sun rising
+    }
+
+    [Fact]
     public void PointingIsAntiSolarAndAboveTheHorizon()
     {
         var p = Pointing.Find(250, 80, null)!.Value;

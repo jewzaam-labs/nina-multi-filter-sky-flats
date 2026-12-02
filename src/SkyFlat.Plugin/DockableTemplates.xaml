@@ -17,7 +17,7 @@
                 <WrapPanel Margin="0,6">
                     <TextBlock Text="Focal ratio (0 = profile)" VerticalAlignment="Center" />
                     <TextBox Width="50" Margin="4,0,12,0" Text="{Binding FocalRatio}" AutomationProperties.AutomationId="SfFocalRatio" />
-                    <TextBlock Text="Pixel um" VerticalAlignment="Center" />
+                    <TextBlock Text="Pixel um (x binning)" VerticalAlignment="Center" />
                     <TextBox Width="50" Margin="4,0,12,0" Text="{Binding PixelUm}" AutomationProperties.AutomationId="SfPixel" />
                     <TextBlock Text="Throughput" VerticalAlignment="Center" />
                     <TextBox Width="50" Margin="4,0,12,0" Text="{Binding Throughput}" AutomationProperties.AutomationId="SfThroughput" />
