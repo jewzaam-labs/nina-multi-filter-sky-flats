@@ -1,4 +1,4 @@
-﻿using SkyFlat.Core;
+using SkyFlat.Core;
 
 namespace SkyFlat.Core.Tests;
 
@@ -68,5 +68,18 @@ public class RunPlanTests
         Assert.All(rows, r => Assert.StartsWith("opens at", r.Now));
         var night = Planner.Plan(Hyper, 1, 10, Dual, Lat, Lon, new DateTime(2026, 12, 3, 1, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
         Assert.All(night, r => Assert.Equal("opens at", r.Now.Substring(0, 8))); // night, next is dawn: waits for the window again
+    }
+
+    [Fact]
+    public void MeasuredTransitionsReplaceTheGeneralChangeTimeForThatPairOnly()
+    {
+        var (steps, _) = Scheduler.Order(Hyper, 1, 10, Dual, true);
+        string a = steps[0].Filter.Name, b = steps[1].Filter.Name;
+        var general = RunPlan.Simulate(Hyper, 1, 10, steps, true, 15, new PlanTiming(10, 0, 1, 2), Lat, Lon, Afternoon);
+        var slowPair = new Dictionary<string, double> { [PlanTiming.Key(a, b)] = 100 };
+        var withPair = RunPlan.Simulate(Hyper, 1, 10, steps, true, 15, new PlanTiming(10, 0, 1, 2, slowPair), Lat, Lon, Afternoon);
+        Assert.Equal(general[0].Start, withPair[0].Start);                       // first change: no measured entry, general time
+        Assert.True((withPair[1].Start - general[1].Start).TotalSeconds >= 85);  // a->b took 90 s longer
+        Assert.Equal(10, new PlanTiming(10, 0, 1, 2, slowPair).ChangeFor(b, a)); // reverse pair not measured
     }
 }

@@ -4,7 +4,15 @@ using System.Text;
 namespace SkyFlat.Core;
 
 /// <summary>Overheads that eat into a filter's window. All explicit settings; the "measure filter change" instruction can fill FilterChangeSeconds from the real wheel.</summary>
-public record PlanTiming(double FilterChangeSeconds = 10, double FocusSeconds = 5, double DownloadSeconds = 1, int TrialFrames = 2);
+public record PlanTiming(double FilterChangeSeconds = 10, double FocusSeconds = 5, double DownloadSeconds = 1, int TrialFrames = 2,
+                         IReadOnlyDictionary<string, double>? Transitions = null)
+{
+    public static string Key(string from, string to) => from + ">" + to;
+
+    /// <summary>Measured seconds for changing from one specific filter to another (focus offsets differ per pair), else the general filter change time.</summary>
+    public double ChangeFor(string? from, string to) =>
+        from is not null && Transitions is not null && Transitions.TryGetValue(Key(from, to), out var s) ? s : FilterChangeSeconds;
+}
 
 /// <param name="Start">When this filter's first frame begins (after any wait and the filter change).</param>
 public record PlanLine(FlatStep Step, int Index, DateTime Start, DateTime End, int Planned, int Fits, double FirstExposure, double LastExposure, double WaitedSeconds, string Note);
@@ -21,6 +29,7 @@ public static class RunPlan
         var lines = new List<PlanLine>();
         var t = DateTime.SpecifyKind(nowUtc.ToUniversalTime(), DateTimeKind.Utc);
         int index = 0;
+        string? previous = null; // the filter the wheel is on after the last one that ran
         foreach (var step in steps)
         {
             index++;
@@ -35,7 +44,7 @@ public static class RunPlan
             }
             else if (state == StepState.Missed) { lines.Add(new PlanLine(step, index, t, t, flatsPerFilter, 0, 0, 0, 0, "window already passed")); continue; }
 
-            t = t.AddSeconds(timing.FilterChangeSeconds + timing.FocusSeconds);
+            t = t.AddSeconds(timing.ChangeFor(previous, step.Filter.Name) + timing.FocusSeconds);
             var bands = Filters.Bands(step.Filter);
             var begin = t;
             double first = 0, last = 0;
@@ -51,6 +60,7 @@ public static class RunPlan
                 t = t.AddSeconds(e + timing.DownloadSeconds);
             }
             if (taken == 0 && note == "") note = "no time left";
+            if (taken > 0) previous = step.Filter.Name;
             lines.Add(new PlanLine(step, index, begin, t, flatsPerFilter, taken, first, last, waited, note));
         }
         return lines;
@@ -62,7 +72,7 @@ public static class RunPlan
         var sb = new StringBuilder();
         var inv = CultureInfo.InvariantCulture;
         sb.AppendLine($"{(descending ? "Dusk" : "Dawn")} run, Sun now {sunNow.ToString("0.0", inv)}°, up to {flatsPerFilter} flats per filter " +
-                      $"(filter change {timing.FilterChangeSeconds:0.#} s + focus {timing.FocusSeconds:0.#} s, download {timing.DownloadSeconds:0.#} s, {timing.TrialFrames} trial frames):");
+                      $"(filter change {timing.FilterChangeSeconds:0.#} s{(timing.Transitions is { Count: > 0 } ? $", {timing.Transitions.Count} measured transitions" : "")} + focus {timing.FocusSeconds:0.#} s, download {timing.DownloadSeconds:0.#} s, {timing.TrialFrames} trial frames):");
         foreach (var l in lines)
         {
             string el = $"Sun {l.Step.StartElevation.ToString("0.0", inv)}° to {l.Step.EndElevation.ToString("0.0", inv)}°";

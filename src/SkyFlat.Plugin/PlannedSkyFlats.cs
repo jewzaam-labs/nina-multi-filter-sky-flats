@@ -133,31 +133,18 @@ public class PlannedSkyFlats : SequenceItem
         if (notInWheel.Count > 0) throw new SequenceEntityFailedException("Planned Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", notInWheel) + " (names must match exactly)");
         if (steps.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: no chosen filter has a usable window (see the log for the reasons)");
         int done = 0;
-        double? slewedAz = null;
-        var slewedAt = DateTime.MinValue;
-        // Re-points only when stale: skipped while the Sun has barely moved and the last slew is recent.
-        async Task EnsurePointing()
-        {
-            bool stale = slewedAz is null || SkyClock.UtcNow - slewedAt > TimeSpan.FromMinutes(10);
-            var az = await Slew(c, stale ? null : slewedAz, token);
-            if (stale || az != slewedAz) slewedAt = SkyClock.UtcNow;
-            slewedAz = az;
-        }
+        if (SlewToPointing) await Slew(c, token); // once, right now; add a wait before this instruction if the Sun should be lower first
         foreach (var step in steps)
         {
-            // The slew starts when the Sun is within PreSlewDegrees of the window, so it is finished before the window opens.
-            if (!await WaitForWindow(step, descending, c, progress, token, SlewToPointing ? EnsurePointing : null)) continue;
-            if (SlewToPointing) await EnsurePointing();
+            if (!await WaitForWindow(step, descending, c, progress, token)) continue;
             if (await RunFilter(step, descending, c, progress, token)) done++;
         }        if (done == 0) throw new SequenceEntityFailedException("Planned Sky Flats: every filter window had already passed, no flats were taken");
     }
 
     /// <summary>Waits until the Sun reaches the filter's start elevation. False when the window has already passed.</summary>
-    const double PreSlewDegrees = 1.0; // about 4-5 minutes of Sun motion
-
-    async Task<bool> WaitForWindow(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token, Func<Task> preSlew)
+        async Task<bool> WaitForWindow(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        bool logged = false, slewed = false;
+        bool logged = false;
         while (true)
         {
             token.ThrowIfCancellationRequested();
@@ -170,24 +157,21 @@ public class PlannedSkyFlats : SequenceItem
                     Notification.ShowWarning($"Sky flats: {step.Filter.Name} window already passed, skipped");
                     return false;
             }
-            if (preSlew != null && !slewed && Math.Abs(e - step.StartElevation) <= PreSlewDegrees) { slewed = true; await preSlew(); continue; }
             if (!logged) { Logger.Info($"SkyFlat: waiting for Sun {step.StartElevation:0.0}° ({e:0.0}° now) before {step.Filter.Name}"); logged = true; }
             progress?.Report(new ApplicationStatus { Source = Name, Status = $"Waiting for Sun {step.StartElevation:0.0}° for {step.Filter.Name} (now {e:0.0}°)" });
             await Task.Delay(TimeSpan.FromSeconds(5), token);
         }
     }
 
-    /// <summary>Slews to the anti-solar point; skipped while the Sun has moved less than 10 degrees in azimuth since the last slew. Returns the azimuth now pointed at.</summary>
-    async Task<double?> Slew(RunContext c, double? lastAz, CancellationToken token)
+    /// <summary>Slews to the anti-solar point for the Sun position right now.</summary>
+    async Task Slew(RunContext c, CancellationToken token)
     {
         var sun = Sun.Position(SkyClock.UtcNow, c.Lat, c.Lon);
         var point = Pointing.Find(sun.Azimuth, PointingAltitude, c.Horizon);
         if (point is null) throw new SequenceEntityFailedException("Planned Sky Flats: no anti-solar point clears the horizon");
-        if (lastAz is { } last && Math.Abs(((point.Value.Az - last + 540) % 360) - 180) < 10) return lastAz;
         var topo = new TopocentricCoordinates(Angle.ByDegree(point.Value.Az), Angle.ByDegree(point.Value.Alt), Angle.ByDegree(c.Lat), Angle.ByDegree(c.Lon), c.Elevation);
         Logger.Info($"SkyFlat: slewing to alt {point.Value.Alt:0.0}° az {point.Value.Az:0.0}°");
         if (!await telescope.SlewToCoordinatesAsync(topo, token)) throw new SequenceEntityFailedException("Planned Sky Flats: the slew failed");
-        return point.Value.Az;
     }
 
     async Task<bool> RunFilter(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)

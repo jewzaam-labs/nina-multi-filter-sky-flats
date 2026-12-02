@@ -65,6 +65,8 @@ public class PlannerSettings
     public double FocusSeconds { get; set; } = 5;
     public double DownloadSeconds { get; set; } = 1;
     public double TrialFrames { get; set; } = 2;
+    /// <summary>Measured filter change seconds per ordered pair, key "from>to".</summary>
+    public Dictionary<string, double> Transitions { get; set; } = new();
     public double? Lat { get; set; }
     public double? Lon { get; set; }
     public double? ElevM { get; set; }
@@ -223,22 +225,29 @@ public class PlannerViewModel : INotifyPropertyChanged
         {
             var filters = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.ToList();
             if (Wheel == null || !Wheel.GetInfo().Connected) { Set("Connect the filter wheel in NINA first.", TableText, OpticsText); return; }
-            if (filters.Count < 2) { Set("The NINA filter wheel list needs at least two filters.", TableText, OpticsText); return; }
-            double slowest = 0;
-            for (int pass = 0; pass < 2; pass++)
-                foreach (var f in filters)
-                {
-                    Set($"Measuring filter change to {f.Name}...", TableText, OpticsText);
-                    var sw = System.Diagnostics.Stopwatch.StartNew();
-                    await Wheel.ChangeFilter(f, CancellationToken.None, new Progress<NINA.Core.Model.ApplicationStatus>());
-                    double secs = sw.Elapsed.TotalSeconds;
-                    Logger.Info($"SkyFlat: filter change to {f.Name} took {secs:0.0} s");
-                    if (!(pass == 0 && f == filters[0])) slowest = Math.Max(slowest, secs); // the first call may be a no-op if already on that filter
-                }
-            s.FilterChangeSeconds = Math.Ceiling(slowest);
-            Raise(nameof(FilterChangeSeconds));
-            Refresh();
-            Set($"Slowest filter change {slowest:0.0} s stored as the filter change time.", TableText, OpticsText);
+            // The plan's filter order (dusk order; the dawn order is its reverse), so the pairs measured are the pairs the run will change between.
+            var order = new List<string>();
+            if (TryBuildContext(out var ctx, out _))
+                order = Scheduler.Order(ctx.Rig, ctx.MinExposure, ctx.MaxExposure, Filters.Where(f => f.InPlan).Select(f => f.ToDef()), true).Steps.Select(x => x.Filter.Name).ToList();
+            else order = Filters.Where(f => f.InPlan).Select(f => f.Name).ToList();
+            var chain = order.Select(n => filters.FirstOrDefault(f => f.Name == n)).Where(f => f != null).ToList();
+            if (chain.Count < 2) { Set("Need at least two In-plan filters that also exist in the NINA filter wheel list (names must match).", TableText, OpticsText); return; }
+            var measured = new Dictionary<string, double>();
+            async Task<double> Change(NINA.Core.Model.Equipment.FilterInfo f)
+            {
+                Set($"Measuring filter change to {f.Name}...", TableText, OpticsText);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                await Wheel.ChangeFilter(f, CancellationToken.None, new Progress<NINA.Core.Model.ApplicationStatus>());
+                return sw.Elapsed.TotalSeconds;
+            }
+            await Change(chain[0]); // get onto the first filter; this move is not a plan transition
+            for (int i = 1; i < chain.Count; i++) measured[PlanTiming.Key(chain[i - 1].Name, chain[i].Name)] = await Change(chain[i]);                    // dusk order
+            for (int i = chain.Count - 2; i >= 0; i--) measured[PlanTiming.Key(chain[i + 1].Name, chain[i].Name)] = await Change(chain[i]);                // dawn order
+            foreach (var kv in measured) { s.Transitions[kv.Key] = Math.Round(kv.Value, 1); Logger.Info($"SkyFlat: filter change {kv.Key} took {kv.Value:0.0} s"); }
+            double slowest = measured.Values.Max();
+            s.FilterChangeSeconds = Math.Ceiling(slowest); // used for pairs that were not measured
+            Raise(nameof(FilterChangeSeconds));            Refresh();
+            Set($"Measured {measured.Count} filter changes in plan order (slowest {slowest:0.0} s); each pair is used in the run plan.", TableText, OpticsText);
         }
         catch (Exception e) { Logger.Error("SkyFlat: measuring filter changes failed", e); Set("Measuring failed: " + e.Message, TableText, OpticsText); }
         finally { measuring = false; }
@@ -298,7 +307,7 @@ public class PlannerViewModel : INotifyPropertyChanged
         if (!(s.FlatsPerFilter >= 1 && s.FlatsPerFilter <= 200 && s.FilterChangeSeconds >= 0 && s.FocusSeconds >= 0 && s.DownloadSeconds >= 0 && s.TrialFrames >= 0 && s.TrialFrames <= 20
               && new[] { s.FlatsPerFilter, s.FilterChangeSeconds, s.FocusSeconds, s.DownloadSeconds, s.TrialFrames }.All(double.IsFinite)))
             return "Check the run plan numbers: flats per filter 1-200, timings 0 or more, trial frames 0-20.";
-        var timing = new PlanTiming(s.FilterChangeSeconds, s.FocusSeconds, s.DownloadSeconds, (int)s.TrialFrames);
+        var timing = new PlanTiming(s.FilterChangeSeconds, s.FocusSeconds, s.DownloadSeconds, (int)s.TrialFrames, s.Transitions);
         bool dusk = Scheduler.IsDusk(now, c.Lat, c.Lon);
         var (steps, skipped) = Scheduler.Order(c.Rig, c.MinExposure, c.MaxExposure, Filters.Where(f => f.InPlan).Select(f => f.ToDef()), dusk);
         var lines = RunPlan.Simulate(c.Rig, c.MinExposure, c.MaxExposure, steps, dusk, (int)s.FlatsPerFilter, timing, c.Lat, c.Lon, now);
