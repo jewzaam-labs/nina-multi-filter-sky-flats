@@ -1,0 +1,39 @@
+# sky-flat-calculator
+
+NINA plugin that predicts, from the Sun's elevation, when each filter's sky-flat window opens and closes, and takes the flats in the right order.
+
+## Documentation
+
+- [Research and model](docs/research.md): sources, formulas and expected accuracy.
+- [Changelog](CHANGELOG.md)
+- [CLAUDE.md](CLAUDE.md): layout, test hooks and what was verified.
+
+## Overview
+
+- **Sky Flat Planner panel** (Imaging tab): per filter, the Sun elevation where its window opens and closes, plus a simulated run plan (order, flats per filter, filter change and focus overhead). Filters are picked from a type list (no passband entry); any filter's window can be overridden with your own Sun elevations.
+- **Planned Sky Flats instruction** (Sequencer, category "Sky Flat Planner"): waits on Sun elevation, changes filters in plan order, optionally slews once to the anti-solar point, and runs NINA's own Sky Flat for each filter.
+- The model is a zenith estimate, accurate to about a factor of 2 (worse above -5 degrees); NINA's closed-loop exposure does the final tuning.
+
+## Installation
+
+Close NINA, then run `powershell -File scripts/deploy.ps1`. It builds the plugin and copies it to `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. Requires NINA 3.2.0.9001 or newer and the .NET SDK.
+
+## Usage
+
+1. Open the Sky Flat Planner panel (Imaging tab). Set the focal ratio, pixel size and site if your NINA profile does not have them, and pick each filter's type (and width for narrowband).
+2. Optional: connect the filter wheel and press "Measure filter change time" so the plan uses real times.
+3. In the Advanced Sequencer add "Planned Sky Flats", tick the filters, and optionally turn on "Slew to anti-solar point".
+
+Settings are saved per NINA profile under `%LOCALAPPDATA%\NINA\SkyFlatPlanner\`.
+
+## Development
+
+`make check` (or `powershell -File scripts/check.ps1` where make is not installed) builds the plugin and runs the unit tests. `dotnet format SkyFlat.sln` applies formatting.
+
+## Security
+
+The plugin reads and writes only its own settings files, writes no personal data (site coordinates stay out of the NINA log), and makes no network calls.
+
+## License
+
+[MPL-2.0](LICENSE)
