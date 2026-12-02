@@ -1,3 +1,3 @@
-status: working
-next: build Core model + tests, then NINA plugin panel, deploy, test in NINA, 3 review rounds
+status: done
+next: none. Open: Sequencer wait instruction, OSC channels, learn sky offset from real flats; repo not pushed to GitHub (needs auth)
 

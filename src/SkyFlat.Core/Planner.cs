@@ -51,7 +51,12 @@ public static class Planner
         var horizon = TimeSpan.FromHours(36);
         var a = Sun.NextCrossing(nowUtc, horizon, lat, lon, first, descending);
         var b = Sun.NextCrossing(nowUtc, horizon, lat, lon, second, descending);
-        if (b is null) return a is null ? "none" : Clock(a.Value, nowUtc, tz) + "-?";
+        if (b is null)
+        {
+            double cur = Sun.Elevation(nowUtc, lat, lon);
+            bool inside = cur <= Math.Max(first, second) && cur >= Math.Min(first, second);
+            return a is not null ? Clock(a.Value, nowUtc, tz) + "-?" : inside ? "now-?" : "none";
+        }
         if (a is null || b < a) a = nowUtc; // already inside the window
         return $"{Clock(a.Value, nowUtc, tz)}-{Clock(b.Value, nowUtc, tz)}";
     }

@@ -79,13 +79,18 @@ public class PlannerViewModel : INotifyPropertyChanged
         RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
         ImportCommand = new Cmd(_ => Import());
         Refresh();
-        try
-        {   // Keep "Now" and "Sun now" current while the panel is open.
-            var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, System.Windows.Application.Current.Dispatcher) { Interval = TimeSpan.FromMinutes(1) };
-            timer.Tick += (_, _) => Refresh(false);
-            timer.Start();
-        }
-        catch (Exception e) { Logger.Warning("SkyFlat: no auto-refresh: " + e.Message); }
+    }
+
+    System.Windows.Threading.DispatcherTimer timer;
+
+    /// <summary>Keeps "Now" and "Sun now" current; created on first use because the WPF Application may not exist yet in the constructor.</summary>
+    void EnsureTimer()
+    {
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (timer != null || d == null) return;
+        timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, d) { Interval = TimeSpan.FromMinutes(1) };
+        timer.Tick += (_, _) => Refresh(false);
+        timer.Start();
     }
 
     static PlannerSettings Load()
@@ -99,7 +104,9 @@ public class PlannerViewModel : INotifyPropertyChanged
     {
         s.Filters = Filters.ToList();
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
+        var tmp = SettingsPath + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(tmp, SettingsPath, true); // atomic enough: a crash never leaves a truncated settings.json
     }
 
     void Import()
@@ -116,8 +123,12 @@ public class PlannerViewModel : INotifyPropertyChanged
 
     public void Refresh(bool log = true)
     {
-        try { Save(); }
-        catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
+        if (log)
+        {
+            try { Save(); }
+            catch (Exception e) { Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
+        }
+        EnsureTimer();
         try
         {
             var p = profile.ActiveProfile;
@@ -126,17 +137,19 @@ public class PlannerViewModel : INotifyPropertyChanged
             double elev = s.ElevM ?? p.AstrometrySettings.Elevation;
             double fr = s.FocalRatio > 0 ? s.FocalRatio : p.TelescopeSettings.FocalRatio;
             if (!(fr > 0 && double.IsFinite(fr))) { Set("Set the focal ratio (the NINA profile has none).", "", ""); return; }
-            if (!(Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180) || (lat == 0 && lon == 0)) { Set("Set a valid site latitude/longitude (the NINA profile has none, or it is out of range).", "", ""); return; }
+            if (!(Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180) || (s.Lat is null && lat == 0 && lon == 0)) { Set("Set a valid site latitude/longitude (the NINA profile has none, or it is out of range).", "", ""); return; }
             if (!(s.PixelUm >= 0.5 && s.PixelUm <= 50 && s.Throughput > 0 && s.Throughput <= 1 && s.FillPercent > 0 && s.FillPercent <= 100 && s.MinExposure > 0 && s.MaxExposure > s.MinExposure
-                  && s.Gain >= 0 && s.Gain <= 600 && double.IsFinite(s.MaxExposure) && double.IsFinite(s.Gain) && double.IsFinite(s.SkyOffsetMag) && double.IsFinite(s.FillPercent)))
+                  && s.Gain >= 0 && s.Gain <= 600 && new[] { s.PixelUm, s.Throughput, s.FillPercent, s.MinExposure, s.MaxExposure, s.Gain, s.SkyOffsetMag }.All(double.IsFinite)))
             { Set("Check the numbers: pixel 0.5-50 um, throughput 0-1, target % 1-100, gain 0-600, and min < max exposure.", "", ""); return; }
             double pressure = 1013.25 * Math.Pow(1 - 2.25577e-5 * Math.Clamp(double.IsNaN(elev) ? 0 : elev, -400, 9000), 5.25588);
             var rig = new Rig(fr, s.PixelUm, s.Throughput, s.Gain, s.FillPercent / 100, s.SkyOffsetMag, pressure);
             var now = DateTime.UtcNow;
             var rows = Planner.Plan(rig, s.MinExposure, s.MaxExposure, Filters.Select(f => new FilterDef(f.Name ?? "", f.Passbands ?? "")), lat, lon, now, TimeZoneInfo.Local);
             var sb = new StringBuilder();
-            sb.AppendLine($"{"Filter",-8}{"Now",-10}{"Window (Sun elevation)",-44}{"Dusk",-24}Dawn");
-            foreach (var r in rows) sb.AppendLine($"{r.Name,-8}{r.Now,-10}{r.Window,-44}{r.Dusk,-24}{r.Dawn}");
+            int wName = Math.Max(6, rows.Max(r => r.Name.Length)) + 2, wNow = Math.Max(3, rows.Max(r => r.Now.Length)) + 2,
+                wWin = Math.Max(22, rows.Max(r => r.Window.Length)) + 2, wDusk = Math.Max(4, rows.Max(r => r.Dusk.Length)) + 2;
+            sb.AppendLine("Filter".PadRight(wName) + "Now".PadRight(wNow) + "Window (Sun elevation)".PadRight(wWin) + "Dusk".PadRight(wDusk) + "Dawn");
+            foreach (var r in rows) sb.AppendLine(r.Name.PadRight(wName) + r.Now.PadRight(wNow) + r.Window.PadRight(wWin) + r.Dusk.PadRight(wDusk) + r.Dawn);
             double sun = Sun.Elevation(now, lat, lon);
             string optics = $"f/{fr:0.0#}, {s.PixelUm:0.##} um, gain {s.Gain:0}, site {lat:0.00},{lon:0.00} {elev:0} m ({pressure:0} hPa); Sun now {sun:0.0}°; exposure {s.MinExposure:0.##}-{s.MaxExposure:0.##} s at {s.FillPercent:0}%";
             Set("Zenith estimate, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. Times are local.", sb.ToString(), optics);
