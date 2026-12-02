@@ -109,8 +109,8 @@ public enum WindowKind { Ok, TooDim, TooBright }
 
 /// <param name="Open">Sun elevation where the window opens at dusk (higher Sun); null = above 0 deg, outside the model.</param>
 /// <param name="Close">Sun elevation where it closes (lower Sun); null = below -15 deg, outside the model.</param>
-public record Window(double? Open, double? Close, WindowKind Kind)
+public record Window(double? Open, double? Close, WindowKind Kind, bool Manual = false, bool LowConfidenceKnown = false)
 {
-    /// <summary>Low confidence when a bound lies where the sky fit is extrapolated (above -5 deg) or outside the model.</summary>
-    public bool LowConfidence => Kind == WindowKind.Ok && (Open is null || Open > Model.GoodH || Close is null || Close > Model.GoodH);
+    /// <summary>Low confidence when a bound lies where the sky fit is extrapolated (above -5 deg) or outside the model. Never when both ends are the user's own.</summary>
+    public bool LowConfidence => !LowConfidenceKnown && Kind == WindowKind.Ok && (Open is null || Open > Model.GoodH || Close is null || Close > Model.GoodH);
 }

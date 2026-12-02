@@ -32,7 +32,9 @@ public static class Scheduler
             List<Passband> bands;
             try { bands = Filters.Bands(f); }
             catch (FormatException e) { skipped.Add(e.Message); continue; }
-            var w = Model.FindWindow(rig, bands, tMin, tMax);
+            Window w;
+            try { w = Filters.WindowFor(rig, f, bands, tMin, tMax); }
+            catch (FormatException e) { skipped.Add(e.Message); continue; }
             if (w.Kind == WindowKind.TooDim) { skipped.Add($"'{f.Name}' too dim for max exposure {tMax:0.#} s even at the horizon"); continue; }
             if (w.Kind == WindowKind.TooBright) { skipped.Add($"'{f.Name}' too bright for min exposure {tMin:0.#} s"); continue; }
             double open = w.Open ?? Model.MaxH, close = w.Close ?? Model.MinH;

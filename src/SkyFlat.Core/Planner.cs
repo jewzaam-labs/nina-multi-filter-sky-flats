@@ -20,14 +20,16 @@ public static class Planner
             try { bands = Filters.Bands(f); }
             catch (FormatException e) { rows.Add(new PlanRow(f.Name, e.Message, "", "", "")); continue; }
 
-            var w = Model.FindWindow(rig, bands, tMin, tMax);
+            Window w;
+            try { w = Filters.WindowFor(rig, f, bands, tMin, tMax); }
+            catch (FormatException e) { rows.Add(new PlanRow(f.Name, e.Message, "", "", "")); continue; }
             if (w.Kind != WindowKind.Ok)
             {
                 rows.Add(new PlanRow(f.Name, "-", w.Kind == WindowKind.TooDim ? "too dim: raise max exposure" : "too bright: lower min exposure", "", ""));
                 continue;
             }
             string now = NowText(rig, bands, w, sun, Scheduler.IsDusk(nowUtc, lat, lon));
-            string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "");
+            string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "") + (w.Manual ? " (manual)" : "");
             // Window ends are model limits when null: use them as the clock bounds too.
             double hOpen = w.Open ?? Model.MaxH, hClose = w.Close ?? Model.MinH;
             rows.Add(new PlanRow(f.Name, now, win, Span(nowUtc, lat, lon, hOpen, hClose, true, tz), Span(nowUtc, lat, lon, hClose, hOpen, false, tz)));

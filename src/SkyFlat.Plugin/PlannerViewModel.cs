@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Input;
 using NINA.Core.Utility;
+using NINA.Equipment.Interfaces.Mediator;
 using NINA.Profile.Interfaces;
 using SkyFlat.Core;
 
@@ -35,6 +36,9 @@ public class FilterRow : INotifyPropertyChanged
     public double WidthNm { get; set; } = 5;
     /// <summary>Included in the panel's run plan.</summary>
     public bool InPlan { get; set; } = true;
+    /// <summary>Manual Sun elevation (deg) where this filter's window opens / closes; blank uses the sky model.</summary>
+    public double? OpenElevation { get; set; }
+    public double? CloseElevation { get; set; }
     public FilterKind Kind
     {
         get => kind;
@@ -42,7 +46,7 @@ public class FilterRow : INotifyPropertyChanged
     }
     [JsonIgnore] public bool HasWidth => Filters.IsNarrowband(kind);
     public event PropertyChangedEventHandler PropertyChanged;
-    public FilterDef ToDef() => new(Name ?? "", Kind, WidthNm);
+    public FilterDef ToDef() => new(Name ?? "", Kind, WidthNm, OpenElevation, CloseElevation);
 }
 
 /// <summary>Everything the user can set; persisted as JSON next to NINA's other per-user data.</summary>
@@ -117,6 +121,9 @@ public class PlannerViewModel : INotifyPropertyChanged
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand ImportCommand { get; }
+    public ICommand MeasureCommand { get; }
+    /// <summary>Set by the plugin manifest; used by the panel's filter change measurement.</summary>
+    public IFilterWheelMediator Wheel { get; set; }
 
     /// <summary>Stops the refresh timer (plugin unload).</summary>
     public void Stop() { timer?.Stop(); timer = null; }
@@ -128,6 +135,7 @@ public class PlannerViewModel : INotifyPropertyChanged
         AddCommand = new Cmd(_ => { Filters.Add(new FilterRow { Name = "New" }); Refresh(); });
         RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
         ImportCommand = new Cmd(_ => Import());
+        MeasureCommand = new Cmd(async _ => await MeasureAsync());
         Refresh();
     }
 
@@ -202,6 +210,38 @@ public class PlannerViewModel : INotifyPropertyChanged
             Refresh();
         }
         catch (Exception e) { Set("Import failed: " + e.Message, "", ""); }
+    }
+
+    bool measuring;
+
+    /// <summary>Changes through every filter in the NINA wheel twice, times each change and stores the slowest. Includes any focus-offset move NINA makes as part of the change.</summary>
+    async Task MeasureAsync()
+    {
+        if (measuring) return;
+        measuring = true;
+        try
+        {
+            var filters = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.ToList();
+            if (Wheel == null || !Wheel.GetInfo().Connected) { Set("Connect the filter wheel in NINA first.", TableText, OpticsText); return; }
+            if (filters.Count < 2) { Set("The NINA filter wheel list needs at least two filters.", TableText, OpticsText); return; }
+            double slowest = 0;
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var f in filters)
+                {
+                    Set($"Measuring filter change to {f.Name}...", TableText, OpticsText);
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    await Wheel.ChangeFilter(f, CancellationToken.None, new Progress<NINA.Core.Model.ApplicationStatus>());
+                    double secs = sw.Elapsed.TotalSeconds;
+                    Logger.Info($"SkyFlat: filter change to {f.Name} took {secs:0.0} s");
+                    if (!(pass == 0 && f == filters[0])) slowest = Math.Max(slowest, secs); // the first call may be a no-op if already on that filter
+                }
+            s.FilterChangeSeconds = Math.Ceiling(slowest);
+            Raise(nameof(FilterChangeSeconds));
+            Refresh();
+            Set($"Slowest filter change {slowest:0.0} s stored as the filter change time.", TableText, OpticsText);
+        }
+        catch (Exception e) { Logger.Error("SkyFlat: measuring filter changes failed", e); Set("Measuring failed: " + e.Message, TableText, OpticsText); }
+        finally { measuring = false; }
     }
 
     /// <summary>Validates the settings and the NINA profile; on failure returns false and a message for the user.</summary>

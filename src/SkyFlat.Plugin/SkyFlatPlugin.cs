@@ -1,6 +1,7 @@
 using System.ComponentModel.Composition;
 using NINA.Plugin;
 using NINA.Plugin.Interfaces;
+using NINA.Equipment.Interfaces.Mediator;
 using NINA.Profile.Interfaces;
 
 namespace SkyFlat.Plugin;
@@ -15,9 +16,9 @@ public class SkyFlatPlugin : PluginBase
     public static PlannerViewModel GetModel(IProfileService ps) { lock (gate) return model ??= new PlannerViewModel(ps); }
 
     [ImportingConstructor]
-    public SkyFlatPlugin(IProfileService profileService)
+    public SkyFlatPlugin(IProfileService profileService, IFilterWheelMediator filterWheelMediator)
     {
-        GetModel(profileService);
+        GetModel(profileService).Wheel = filterWheelMediator;
     }
 
     public override Task Teardown()

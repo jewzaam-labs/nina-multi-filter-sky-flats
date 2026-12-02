@@ -52,7 +52,7 @@
                     <TextBlock Text="trial frames" VerticalAlignment="Center" />
                     <TextBox Width="40" Margin="4,0,0,0" Text="{Binding TrialFrames}" AutomationProperties.AutomationId="SfTrial" />
                 </WrapPanel>
-                <TextBlock Text="Filters: pick the type; narrowband also needs the width printed on the filter (nm)" FontWeight="Bold" />
+                <TextBlock Text="Filters: pick the type; narrowband also needs the width (nm). Optional Sun from/to overrides the model window for that filter (Sun elevation in degrees, blank = model)." FontWeight="Bold" />
                 <ItemsControl ItemsSource="{Binding Filters}" AutomationProperties.AutomationId="SfFilters">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -66,6 +66,10 @@
                                 <ComboBox Width="80" Margin="0,0,6,0" AutomationProperties.Name="Width nm" IsEnabled="{Binding HasWidth}"
                                           ItemsSource="{Binding DataContext.WidthChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                           ItemStringFormat="{}{0} nm" SelectedItem="{Binding WidthNm}" />
+                                <TextBlock Text="Sun from" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Optional: Sun elevation where this filter's window opens (the higher Sun). Blank = from the sky model." />
+                                <TextBox Width="42" Margin="0,0,6,0" Text="{Binding OpenElevation, TargetNullValue=''}" AutomationProperties.Name="Open elevation" />
+                                <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Optional: Sun elevation where it closes (the lower Sun). Blank = from the sky model." />
+                                <TextBox Width="42" Margin="0,0,8,0" Text="{Binding CloseElevation, TargetNullValue=''}" AutomationProperties.Name="Close elevation" />
                                 <Button Content="Remove" Padding="6,0" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                             </StackPanel>
                         </DataTemplate>
@@ -73,6 +77,7 @@
                 </ItemsControl>
                 <StackPanel Orientation="Horizontal" Margin="0,6">
                     <Button Content="Add filter" Command="{Binding AddCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfAdd" />
+                    <Button Content="Measure filter change time" Command="{Binding MeasureCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfMeasure" ToolTip="Changes through every filter in the NINA wheel twice and stores the slowest time. Needs the filter wheel connected." />
                     <Button Content="Import names from NINA profile" Command="{Binding ImportCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfImport" />
                     <Button Content="Recalculate" Command="{Binding RefreshCommand}" Padding="8,2" AutomationProperties.AutomationId="SfRefresh" />
                 </StackPanel>

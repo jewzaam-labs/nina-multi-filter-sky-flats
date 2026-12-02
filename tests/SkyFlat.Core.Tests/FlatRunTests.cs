@@ -116,4 +116,37 @@ public class FlatRunTests
 
     [Fact]
     public void NarrowbandNeedsAWidth() => Assert.Throws<FormatException>(() => Filters.Bands(new FilterDef("Ha", FilterKind.Ha, 0)));
+
+    [Fact]
+    public void ManualElevationsReplaceTheModelWindow()
+    {
+        var rig = new Rig(10, 3.76, 0.75, 100, 0.5, 0, 1000);
+        var model = Scheduler.Order(rig, 1, 60, new[] { new FilterDef("L", FilterKind.Luminance) }, true).Steps.Single();
+        var manual = Scheduler.Order(rig, 1, 60, new[] { new FilterDef("L", FilterKind.Luminance, 5, -2, -4) }, true).Steps.Single();
+        Assert.NotEqual(model.StartElevation, manual.StartElevation);
+        Assert.Equal(-2, manual.StartElevation);
+        Assert.Equal(-4, manual.EndElevation);
+        // one end manual keeps the model's other end
+        var half = Scheduler.Order(rig, 1, 60, new[] { new FilterDef("L", FilterKind.Luminance, 5, -2, null) }, true).Steps.Single();
+        Assert.Equal(-2, half.StartElevation);
+        Assert.Equal(model.EndElevation, half.EndElevation, 6);
+    }
+
+    [Fact]
+    public void BadManualElevationsAreSkippedWithAReason()
+    {
+        var rig = new Rig(10, 3.76, 0.75, 100, 0.5, 0, 1000);
+        var (steps, skipped) = Scheduler.Order(rig, 1, 60, new[] { new FilterDef("L", FilterKind.Luminance, 5, -6, -3), new FilterDef("R", FilterKind.Red, 5, 40, null) }, true);
+        Assert.Empty(steps);
+        Assert.Equal(2, skipped.Count);
+    }
+
+    [Fact]
+    public void ManualWindowRescuesAFilterTheModelCallsTooDim()
+    {
+        var rig = new Rig(10, 3.76, 0.75, 100, 0.5, 0, 1000);
+        Assert.Empty(Scheduler.Order(rig, 1, 2, new[] { new FilterDef("SII", FilterKind.SII, 3) }, true).Steps);
+        var (steps, _) = Scheduler.Order(rig, 1, 2, new[] { new FilterDef("SII", FilterKind.SII, 3, 0, -1) }, true);
+        Assert.Single(steps);
+    }
 }

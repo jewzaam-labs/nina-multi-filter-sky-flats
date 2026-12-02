@@ -135,25 +135,29 @@ public class PlannedSkyFlats : SequenceItem
         int done = 0;
         double? slewedAz = null;
         var slewedAt = DateTime.MinValue;
+        // Re-points only when stale: skipped while the Sun has barely moved and the last slew is recent.
+        async Task EnsurePointing()
+        {
+            bool stale = slewedAz is null || SkyClock.UtcNow - slewedAt > TimeSpan.FromMinutes(10);
+            var az = await Slew(c, stale ? null : slewedAz, token);
+            if (stale || az != slewedAz) slewedAt = SkyClock.UtcNow;
+            slewedAz = az;
+        }
         foreach (var step in steps)
         {
-            if (!await WaitForWindow(step, descending, c, progress, token)) continue;
-            if (SlewToPointing)
-            {
-                bool stale = slewedAz is null || SkyClock.UtcNow - slewedAt > TimeSpan.FromMinutes(10);
-                var az = await Slew(c, stale ? null : slewedAz, token); // skipped while the Sun has barely moved
-                if (stale || az != slewedAz) slewedAt = SkyClock.UtcNow;
-                slewedAz = az;
-            }
+            // The slew starts when the Sun is within PreSlewDegrees of the window, so it is finished before the window opens.
+            if (!await WaitForWindow(step, descending, c, progress, token, SlewToPointing ? EnsurePointing : null)) continue;
+            if (SlewToPointing) await EnsurePointing();
             if (await RunFilter(step, descending, c, progress, token)) done++;
-        }
-        if (done == 0) throw new SequenceEntityFailedException("Planned Sky Flats: every filter window had already passed, no flats were taken");
+        }        if (done == 0) throw new SequenceEntityFailedException("Planned Sky Flats: every filter window had already passed, no flats were taken");
     }
 
     /// <summary>Waits until the Sun reaches the filter's start elevation. False when the window has already passed.</summary>
-    async Task<bool> WaitForWindow(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token)
+    const double PreSlewDegrees = 1.0; // about 4-5 minutes of Sun motion
+
+    async Task<bool> WaitForWindow(FlatStep step, bool descending, RunContext c, IProgress<ApplicationStatus> progress, CancellationToken token, Func<Task> preSlew)
     {
-        bool logged = false;
+        bool logged = false, slewed = false;
         while (true)
         {
             token.ThrowIfCancellationRequested();
@@ -166,6 +170,7 @@ public class PlannedSkyFlats : SequenceItem
                     Notification.ShowWarning($"Sky flats: {step.Filter.Name} window already passed, skipped");
                     return false;
             }
+            if (preSlew != null && !slewed && Math.Abs(e - step.StartElevation) <= PreSlewDegrees) { slewed = true; await preSlew(); continue; }
             if (!logged) { Logger.Info($"SkyFlat: waiting for Sun {step.StartElevation:0.0}° ({e:0.0}° now) before {step.Filter.Name}"); logged = true; }
             progress?.Report(new ApplicationStatus { Source = Name, Status = $"Waiting for Sun {step.StartElevation:0.0}° for {step.Filter.Name} (now {e:0.0}°)" });
             await Task.Delay(TimeSpan.FromSeconds(5), token);

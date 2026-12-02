@@ -6,13 +6,28 @@ namespace SkyFlat.Core;
 public enum FilterKind { Unset, Luminance, Red, Green, Blue, Ha, OIII, SII, HaOIII, SIIOIII }
 
 /// <summary>What the user picks for a filter: a type from a list, plus a width in nm for narrowband. No passband text, no lookup.</summary>
-public record FilterDef(string Name, FilterKind Kind, double WidthNm = 5);
+/// <param name="OpenElevation">Optional manual Sun elevation where the window opens (the higher Sun); blank = from the sky model.</param>
+/// <param name="CloseElevation">Optional manual Sun elevation where the window closes (the lower Sun); blank = from the sky model.</param>
+public record FilterDef(string Name, FilterKind Kind, double WidthNm = 5, double? OpenElevation = null, double? CloseElevation = null);
 
 public static class Filters
 {
     public static readonly double[] WidthChoices = { 3, 3.5, 4, 5, 6, 6.5, 7, 8, 10, 12 };
 
     const double Ha = 656.3, OIII = 500.7, SII = 671.6;
+
+    /// <summary>The filter's window: the sky model, with the user's manual Sun elevations replacing either end. Both ends manual also rescues a filter the model calls too dim/bright.</summary>
+    public static Window WindowFor(Rig rig, FilterDef f, IReadOnlyList<Passband> bands, double tMin, double tMax)
+    {
+        var w = Model.FindWindow(rig, bands, tMin, tMax);
+        if (f.OpenElevation is null && f.CloseElevation is null) return w;
+        double? open = f.OpenElevation ?? w.Open, close = f.CloseElevation ?? w.Close;
+        if (w.Kind != WindowKind.Ok && !(f.OpenElevation is not null && f.CloseElevation is not null)) return w;
+        foreach (var v in new[] { f.OpenElevation, f.CloseElevation })
+            if (v is { } x && !(x >= -20 && x <= 10)) throw new FormatException($"'{f.Name}': manual Sun elevation must be between -20 and 10");
+        if (open is { } o && close is { } c && !(o > c)) throw new FormatException($"'{f.Name}': the window must open at a higher Sun than it closes");
+        return new Window(open, close, WindowKind.Ok, Manual: true, LowConfidenceKnown: f.OpenElevation is not null && f.CloseElevation is not null);
+    }
 
     public static bool IsNarrowband(FilterKind k) => k >= FilterKind.Ha;
 
