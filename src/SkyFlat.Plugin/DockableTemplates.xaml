@@ -40,11 +40,25 @@
                     <TextBlock Text="elevation m" VerticalAlignment="Center" />
                     <TextBox Width="60" Margin="4,0,0,0" Text="{Binding ElevM}" AutomationProperties.AutomationId="SfElev" />
                 </WrapPanel>
+                <WrapPanel Margin="0,0,0,6">
+                    <TextBlock Text="Run plan: flats per filter" VerticalAlignment="Center" />
+                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FlatsPerFilter}" AutomationProperties.AutomationId="SfFlats" />
+                    <TextBlock Text="filter change s" VerticalAlignment="Center" />
+                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FilterChangeSeconds}" AutomationProperties.AutomationId="SfChange" />
+                    <TextBlock Text="focus move s" VerticalAlignment="Center" />
+                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FocusSeconds}" AutomationProperties.AutomationId="SfFocus" />
+                    <TextBlock Text="download s" VerticalAlignment="Center" />
+                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding DownloadSeconds}" AutomationProperties.AutomationId="SfDownload" />
+                    <TextBlock Text="trial frames" VerticalAlignment="Center" />
+                    <TextBox Width="40" Margin="4,0,0,0" Text="{Binding TrialFrames}" AutomationProperties.AutomationId="SfTrial" />
+                </WrapPanel>
                 <TextBlock Text="Filters: pick the type; narrowband also needs the width printed on the filter (nm)" FontWeight="Bold" />
                 <ItemsControl ItemsSource="{Binding Filters}" AutomationProperties.AutomationId="SfFilters">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="In plan" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" IsChecked="{Binding InPlan}" AutomationProperties.Name="In plan" />
                                 <TextBox Width="90" Text="{Binding Name}" AutomationProperties.Name="Filter name" />
                                 <ComboBox Width="170" Margin="6,0" AutomationProperties.Name="Filter type"
                                           ItemsSource="{Binding DataContext.KindChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -64,6 +78,8 @@
                 </StackPanel>
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4" AutomationProperties.AutomationId="SfStatus" />
                 <TextBlock Text="{Binding TableText}" FontFamily="Consolas" Margin="0,2,0,8" AutomationProperties.AutomationId="SfTable" />
+                <TextBlock Text="Run plan" FontWeight="Bold" />
+                <TextBlock Text="{Binding RunPlanText}" FontFamily="Consolas" Margin="0,2,0,8" AutomationProperties.AutomationId="SfRunPlan" />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

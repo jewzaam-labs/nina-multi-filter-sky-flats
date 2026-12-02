@@ -18,7 +18,7 @@ public static class Filters
 
     public static string Label(FilterKind k) => k switch
     {
-        FilterKind.Luminance => "Luminance", FilterKind.Red => "Red", FilterKind.Green => "Green", FilterKind.Blue => "Blue",
+        FilterKind.Luminance => "Luminance / UV-IR cut", FilterKind.Red => "Red", FilterKind.Green => "Green", FilterKind.Blue => "Blue",
         FilterKind.Ha => "H-alpha", FilterKind.OIII => "OIII", FilterKind.SII => "SII",
         FilterKind.HaOIII => "H-alpha + OIII (dual)", FilterKind.SIIOIII => "SII + OIII (dual)", _ => "(choose type)"
     };
@@ -52,15 +52,15 @@ public static class Filters
         double? width = m.Success && m.Groups["w"].Success && double.TryParse(m.Groups["w"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
         var kind = core switch
         {
-            "l" or "lum" or "luminance" or "clear" => FilterKind.Luminance,
+            "l" or "lum" or "luminance" or "clear" or "uvir" or "uvircut" => FilterKind.Luminance,
             "r" or "red" => FilterKind.Red,
             "g" or "green" => FilterKind.Green,
             "b" or "blue" => FilterKind.Blue,
             "ha" or "halpha" => FilterKind.Ha,
             "oiii" or "o3" => FilterKind.OIII,
             "sii" or "s2" => FilterKind.SII,
-            "haoiii" or "hao3" or "halphaoiii" => FilterKind.HaOIII,
-            "siioiii" or "s2o3" => FilterKind.SIIOIII,
+            "haoiii" or "hao3" or "halphaoiii" or "ho" => FilterKind.HaOIII,
+            "siioiii" or "s2o3" or "so" => FilterKind.SIIOIII,
             _ => FilterKind.Unset
         };
         return (kind, IsNarrowband(kind) ? width : null);

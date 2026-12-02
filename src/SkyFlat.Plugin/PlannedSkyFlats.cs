@@ -63,6 +63,7 @@ public class PlannedSkyFlats : SequenceItem
         profile = profileService; camera = cameraMediator; telescope = telescopeMediator; imaging = imagingMediator;
         imageSave = imageSaveMediator; imageHistory = imageHistoryVM; filterWheel = filterWheelMediator; twilight = twilightCalculator;
         Choices = new ObservableCollection<FilterChoice>();
+        SkyFlatPlugin.GetModel(profile).Register(this);
         RebuildChoices();
         Logger.Info("SkyFlat: Planned Sky Flats instruction created");
     }
@@ -89,11 +90,14 @@ public class PlannedSkyFlats : SequenceItem
     /// <summary>The tick-boxes: the filters listed in the Sky Flat Planner panel.</summary>
     public ObservableCollection<FilterChoice> Choices { get; }
 
-    void RebuildChoices()
+    /// <summary>Re-reads the panel's filter list; a no-op when the names are unchanged so ticks are not disturbed.</summary>
+    public void RebuildChoices()
     {
+        var names = SkyFlatPlugin.GetModel(profile).Filters.Select(f => f.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+        if (names.SequenceEqual(Choices.Select(c => c.Name))) return;
         syncing = true;
         Choices.Clear();
-        foreach (var f in SkyFlatPlugin.GetModel(profile).Filters.Select(f => f.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct())
+        foreach (var f in names)
             Choices.Add(new FilterChoice(f, selected.Contains(f), OnChoiceChanged));
         syncing = false;
     }

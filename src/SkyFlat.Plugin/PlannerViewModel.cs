@@ -33,6 +33,8 @@ public class FilterRow : INotifyPropertyChanged
     FilterKind kind;
     public string Name { get; set; } = "";
     public double WidthNm { get; set; } = 5;
+    /// <summary>Included in the panel's run plan.</summary>
+    public bool InPlan { get; set; } = true;
     public FilterKind Kind
     {
         get => kind;
@@ -54,6 +56,11 @@ public class PlannerSettings
     public double MinExposure { get; set; } = 1;
     public double MaxExposure { get; set; } = 10;
     public double SkyOffsetMag { get; set; }
+    public double FlatsPerFilter { get; set; } = 15;
+    public double FilterChangeSeconds { get; set; } = 10;
+    public double FocusSeconds { get; set; } = 5;
+    public double DownloadSeconds { get; set; } = 1;
+    public double TrialFrames { get; set; } = 2;
     public double? Lat { get; set; }
     public double? Lon { get; set; }
     public double? ElevM { get; set; }
@@ -75,9 +82,13 @@ public record RunContext(Rig Rig, double MinExposure, double MaxExposure, double
 public class PlannerViewModel : INotifyPropertyChanged
 {
     readonly IProfileService profile;
-    readonly PlannerSettings s;
+    PlannerSettings s = new();
+    Guid currentId;
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
-    public static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "SkyFlatPlanner", "settings.json");
+    static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "SkyFlatPlanner");
+    /// <summary>One settings file per NINA profile, so each rig keeps its own optics, site and filters.</summary>
+    string SettingsPath => Path.Combine(Dir, $"settings-{currentId}.json");
+    static string LegacyPath => Path.Combine(Dir, "settings.json");
 
     public double FocalRatio { get => s.FocalRatio; set => s.FocalRatio = value; }
     public double PixelUm { get => s.PixelUm; set => s.PixelUm = value; }
@@ -90,12 +101,18 @@ public class PlannerViewModel : INotifyPropertyChanged
     public double? Lat { get => s.Lat; set => s.Lat = value; }
     public double? Lon { get => s.Lon; set => s.Lon = value; }
     public double? ElevM { get => s.ElevM; set => s.ElevM = value; }
-    public ObservableCollection<FilterRow> Filters { get; }
+    public double FlatsPerFilter { get => s.FlatsPerFilter; set => s.FlatsPerFilter = value; }
+    public double FilterChangeSeconds { get => s.FilterChangeSeconds; set => s.FilterChangeSeconds = value; }
+    public double FocusSeconds { get => s.FocusSeconds; set => s.FocusSeconds = value; }
+    public double DownloadSeconds { get => s.DownloadSeconds; set => s.DownloadSeconds = value; }
+    public double TrialFrames { get => s.TrialFrames; set => s.TrialFrames = value; }
+    public ObservableCollection<FilterRow> Filters { get; } = new();
     public IReadOnlyList<KindItem> KindChoices { get; } = Enum.GetValues<FilterKind>().Select(k => new KindItem(k, Core.Filters.Label(k))).ToList();
     public IReadOnlyList<double> WidthChoices => Core.Filters.WidthChoices;
     public string Status { get; private set; } = "";
     public string TableText { get; private set; } = "";
     public string OpticsText { get; private set; } = "";
+    public string RunPlanText { get; private set; } = "";
     public ICommand RefreshCommand { get; }
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
@@ -107,8 +124,6 @@ public class PlannerViewModel : INotifyPropertyChanged
     public PlannerViewModel(IProfileService profileService)
     {
         profile = profileService;
-        s = Load();
-        Filters = new ObservableCollection<FilterRow>(s.Filters ?? new List<FilterRow>());
         RefreshCommand = new Cmd(_ => Refresh());
         AddCommand = new Cmd(_ => { Filters.Add(new FilterRow { Name = "New" }); Refresh(); });
         RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
@@ -128,16 +143,36 @@ public class PlannerViewModel : INotifyPropertyChanged
         timer.Start();
     }
 
-    static PlannerSettings Load()
+    /// <summary>Loads this profile's settings (falling back to the pre-profile settings.json once); an unreadable file is kept as .bad.</summary>
+    PlannerSettings Load()
     {
-        try { if (File.Exists(SettingsPath)) return JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(SettingsPath), Json) ?? new(); }
+        string path = File.Exists(SettingsPath) ? SettingsPath : LegacyPath;
+        try { if (File.Exists(path)) return JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(path), Json) ?? new(); }
         catch (Exception e)
         {
             Logger.Warning("SkyFlat: could not read settings, using defaults (old file kept as .bad): " + e.Message);
-            try { File.Move(SettingsPath, SettingsPath + ".bad", true); } catch { }
+            try { File.Move(path, path + ".bad", true); } catch { }
         }
         return new();
     }
+
+    /// <summary>Switches to the settings of the active NINA profile when it changed.</summary>
+    void SyncProfile()
+    {
+        var id = profile.ActiveProfile.Id;
+        if (id == currentId) return;
+        if (currentId != Guid.Empty) { try { Save(); } catch { } }
+        currentId = id;
+        lastSaved = null;
+        s = Load();
+        Filters.Clear();
+        foreach (var f in s.Filters ?? new List<FilterRow>()) Filters.Add(f);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every bound value changed
+    }
+
+    readonly List<WeakReference<PlannedSkyFlats>> instructions = new();
+    /// <summary>Instructions register so their tick-boxes follow the panel's filter list.</summary>
+    public void Register(PlannedSkyFlats p) { lock (instructions) instructions.Add(new(p)); }
 
     string lastSaved;
 
@@ -193,7 +228,7 @@ public class PlannerViewModel : INotifyPropertyChanged
 
     public void Refresh(bool log = true)
     {
-        try { Save(); }
+        try { SyncProfile(); Save(); }
         catch (Exception e) { if (log) Logger.Warning("SkyFlat: could not save settings: " + e.Message); }
         EnsureTimer();
         try
@@ -209,10 +244,38 @@ public class PlannerViewModel : INotifyPropertyChanged
             foreach (var r in rows) sb.AppendLine(r.Name.PadRight(wName) + r.Now.PadRight(wNow) + r.Window.PadRight(wWin) + r.Dusk.PadRight(wDusk) + r.Dawn);
             double sun = Sun.Elevation(now, c.Lat, c.Lon);
             string optics = $"f/{c.Rig.FocalRatio:0.0#}, {c.Rig.PixelUm:0.##} um, gain {c.Rig.Gain:0}, site {c.Lat:0.00},{c.Lon:0.00} ({c.Rig.PressureHpa:0} hPa); Sun now {sun:0.0}°; exposure {c.MinExposure:0.##}-{c.MaxExposure:0.##} s at {s.FillPercent:0}%";
+            RunPlanText = BuildRunPlan(c, now, sun);
+            Raise(nameof(RunPlanText));
             Set("Zenith estimate for an ASI2600/IMX571-class camera, accurate to about a factor of 2 (more above -5°); '?' marks extrapolated values. The Sun elevation is what matters; clock times shift day to day.", sb.ToString(), optics);
+            RebuildInstructions();
             if (log) Logger.Info("SkyFlat: " + optics + "\n" + sb);
         }
         catch (Exception e) { Logger.Error("SkyFlat: refresh failed", e); Set("Failed: " + e.Message, "", ""); }
+    }
+
+    string BuildRunPlan(RunContext c, DateTime now, double sun)
+    {
+        if (!(s.FlatsPerFilter >= 1 && s.FlatsPerFilter <= 200 && s.FilterChangeSeconds >= 0 && s.FocusSeconds >= 0 && s.DownloadSeconds >= 0 && s.TrialFrames >= 0 && s.TrialFrames <= 20
+              && new[] { s.FlatsPerFilter, s.FilterChangeSeconds, s.FocusSeconds, s.DownloadSeconds, s.TrialFrames }.All(double.IsFinite)))
+            return "Check the run plan numbers: flats per filter 1-200, timings 0 or more, trial frames 0-20.";
+        var timing = new PlanTiming(s.FilterChangeSeconds, s.FocusSeconds, s.DownloadSeconds, (int)s.TrialFrames);
+        bool dusk = Scheduler.IsDusk(now, c.Lat, c.Lon);
+        var (steps, skipped) = Scheduler.Order(c.Rig, c.MinExposure, c.MaxExposure, Filters.Where(f => f.InPlan).Select(f => f.ToDef()), dusk);
+        var lines = RunPlan.Simulate(c.Rig, c.MinExposure, c.MaxExposure, steps, dusk, (int)s.FlatsPerFilter, timing, c.Lat, c.Lon, now);
+        return RunPlan.Describe(lines, skipped, dusk, sun, (int)s.FlatsPerFilter, timing, TimeZoneInfo.Local, now);
+    }
+
+    /// <summary>Asks live Planned Sky Flats instructions to refresh their tick-boxes on the UI thread.</summary>
+    void RebuildInstructions()
+    {
+        List<PlannedSkyFlats> alive;
+        lock (instructions)
+        {
+            instructions.RemoveAll(w => !w.TryGetTarget(out _));
+            alive = instructions.Select(w => w.TryGetTarget(out var p) ? p : null).Where(p => p != null).ToList();
+        }
+        var d = System.Windows.Application.Current?.Dispatcher;
+        foreach (var p in alive) d?.BeginInvoke(new Action(p.RebuildChoices));
     }
 
     void Set(string status, string table, string optics)

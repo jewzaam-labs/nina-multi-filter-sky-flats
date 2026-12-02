@@ -103,7 +103,7 @@ public class ModelTests
     {
         var rows = Planner.Plan(Example, 1, 10, new[] { new FilterDef("L", FilterKind.Luminance), new FilterDef("X", FilterKind.Unset) },
             35.8, -78.6, new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
-        Assert.Equal("Sun up", rows[0].Now);
+        Assert.StartsWith("opens at", rows[0].Now); // Sun is high: say when the window opens, not an exposure
         Assert.Matches(@"^(\w{3} )?\d\d:\d\d-(\w{3} )?\d\d:\d\d$", rows[0].Dusk);
         Assert.Contains("choose a filter type", rows[1].Now);
     }

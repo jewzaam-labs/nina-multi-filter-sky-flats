@@ -20,21 +20,29 @@ public static class Planner
             try { bands = Filters.Bands(f); }
             catch (FormatException e) { rows.Add(new PlanRow(f.Name, e.Message, "", "", "")); continue; }
 
-            string now = sun > Model.MaxH ? "Sun up"
-                : sun < Model.MinH ? "night"
-                : Fmt(Model.Exposure(rig, bands, sun)) + (sun > Model.GoodH ? " ?" : "");
             var w = Model.FindWindow(rig, bands, tMin, tMax);
             if (w.Kind != WindowKind.Ok)
             {
-                rows.Add(new PlanRow(f.Name, now, w.Kind == WindowKind.TooDim ? "too dim: raise max exposure" : "too bright: lower min exposure", "", ""));
+                rows.Add(new PlanRow(f.Name, "-", w.Kind == WindowKind.TooDim ? "too dim: raise max exposure" : "too bright: lower min exposure", "", ""));
                 continue;
             }
+            string now = NowText(rig, bands, w, sun, Scheduler.IsDusk(nowUtc, lat, lon));
             string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "");
             // Window ends are model limits when null: use them as the clock bounds too.
             double hOpen = w.Open ?? Model.MaxH, hClose = w.Close ?? Model.MinH;
             rows.Add(new PlanRow(f.Name, now, win, Span(nowUtc, lat, lon, hOpen, hClose, true, tz), Span(nowUtc, lat, lon, hClose, hOpen, false, tz)));
         }
         return rows;
+    }
+
+    /// <summary>The exposure only while the filter's window is open; otherwise when it opens or that it is over (an exposure for a closed window is meaningless).</summary>
+    static string NowText(Rig rig, List<Passband> bands, Window w, double sun, bool dusk)
+    {
+        double open = w.Open ?? Model.MaxH, close = w.Close ?? Model.MinH;
+        double start = dusk ? open : close;
+        if (dusk ? sun > open : sun < close) return "opens at " + start.ToString("0.0", CultureInfo.InvariantCulture) + "°";
+        if (dusk ? sun < close : sun > open) return "closed";
+        return Fmt(Model.Exposure(rig, bands, sun)) + (sun > Model.GoodH ? " ?" : "");
     }
 
     static string Span(DateTime nowUtc, double lat, double lon, double first, double second, bool descending, TimeZoneInfo tz)
