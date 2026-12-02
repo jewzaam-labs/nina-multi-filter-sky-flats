@@ -107,4 +107,12 @@ public class ModelTests
         Assert.Matches(@"^(\w{3} )?\d\d:\d\d-(\w{3} )?\d\d:\d\d$", rows[0].Dusk);
         Assert.Contains("Bad passband", rows[1].Now);
     }
+
+    [Fact]
+    public void SunZeroCrossingMatchesAnalyticSunsetForRaleigh()
+    {
+        // Independent hand calculation: transit 17:03.9 UTC (EoT +10.7 min), dec -21.9 deg, lat 35.78 -> centre at 0 deg 4h52.4m later = 21:56.3 UTC.
+        var t = Sun.NextCrossing(new DateTime(2026, 12, 2, 12, 0, 0, DateTimeKind.Utc), TimeSpan.FromHours(12), 35.78, -78.64, 0, true)!.Value;
+        Assert.InRange((t - new DateTime(2026, 12, 2, 21, 56, 20, DateTimeKind.Utc)).TotalMinutes, -2, 2);
+    }
 }
