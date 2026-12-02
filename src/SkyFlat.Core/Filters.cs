@@ -56,9 +56,11 @@ public static class Filters
             "r" or "red" => FilterKind.Red,
             "g" or "green" => FilterKind.Green,
             "b" or "blue" => FilterKind.Blue,
-            "ha" or "halpha" or "h" => FilterKind.Ha,
-            "oiii" or "o3" or "o" => FilterKind.OIII,
-            "sii" or "s2" or "s" => FilterKind.SII,
+            "ha" or "halpha" => FilterKind.Ha,
+            "oiii" or "o3" => FilterKind.OIII,
+            "sii" or "s2" => FilterKind.SII,
+            "haoiii" or "hao3" or "halphaoiii" => FilterKind.HaOIII,
+            "siioiii" or "s2o3" => FilterKind.SIIOIII,
             _ => FilterKind.Unset
         };
         return (kind, IsNarrowband(kind) ? width : null);

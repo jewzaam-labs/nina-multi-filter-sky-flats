@@ -15,6 +15,11 @@ namespace SkyFlat.Plugin;
 /// <summary>Test hook: SKYFLAT_FAKE_UTC=2026-12-02T21:30:00Z makes the plugin's clock start at that instant and run in real time.</summary>
 public static class SkyClock
 {
+    static SkyClock()
+    {
+        if (Environment.GetEnvironmentVariable("SKYFLAT_FAKE_UTC") is { Length: > 0 } v) Logger.Warning("SkyFlat: TEST CLOCK ACTIVE (SKYFLAT_FAKE_UTC=" + v + "); remove the variable for real runs");
+    }
+
     static readonly DateTime start = DateTime.UtcNow;
     static readonly DateTime? fake = DateTime.TryParse(Environment.GetEnvironmentVariable("SKYFLAT_FAKE_UTC"), null,
         System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t) ? t : null;
@@ -95,6 +100,9 @@ public class PlannerViewModel : INotifyPropertyChanged
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand ImportCommand { get; }
+
+    /// <summary>Stops the refresh timer (plugin unload).</summary>
+    public void Stop() { timer?.Stop(); timer = null; }
 
     public PlannerViewModel(IProfileService profileService)
     {

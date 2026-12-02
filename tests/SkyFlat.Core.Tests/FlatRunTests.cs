@@ -101,6 +101,8 @@ public class FlatRunTests
     [InlineData("Green", FilterKind.Green, null)]
     [InlineData("Lum", FilterKind.Luminance, null)]
     [InlineData("Dual", FilterKind.Unset, null)]
+    [InlineData("S", FilterKind.Unset, null)]
+    [InlineData("HaOIII", FilterKind.HaOIII, null)]
     [InlineData("", FilterKind.Unset, null)]
     public void DetectsFilterTypeFromName(string name, FilterKind kind, double? width)
     {

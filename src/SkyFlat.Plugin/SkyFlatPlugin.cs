@@ -19,4 +19,10 @@ public class SkyFlatPlugin : PluginBase
     {
         GetModel(profileService);
     }
+
+    public override Task Teardown()
+    {
+        model?.Stop();
+        return base.Teardown();
+    }
 }

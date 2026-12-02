@@ -112,7 +112,7 @@ public class PlannedSkyFlats : SequenceItem
     {
         var model = SkyFlatPlugin.GetModel(profile);
         if (!model.TryBuildContext(out var c, out var err)) throw new SequenceEntityFailedException("Planned Sky Flats: " + err);
-        var chosen = model.Filters.Where(f => selected.Contains(f.Name)).DistinctBy(f => f.Name).Select(f => f.ToDef()).ToList();
+        var chosen = model.Filters.ToArray().Where(f => selected.Contains(f.Name)).DistinctBy(f => f.Name).Select(f => f.ToDef()).ToList();
         foreach (var gone in selected.Where(n => model.Filters.All(f => f.Name != n)))
             Logger.Warning($"SkyFlat: ticked filter '{gone}' is not in the Sky Flat Planner panel and is ignored");
         if (chosen.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: tick at least one filter that is listed in the Sky Flat Planner panel");
@@ -124,6 +124,9 @@ public class PlannedSkyFlats : SequenceItem
         foreach (var s in skipped) { Logger.Warning("SkyFlat: skipped " + s); Notification.ShowWarning("Sky flats skipped: " + s); }
         Logger.Info($"SkyFlat: {(descending ? "dusk" : "dawn")} run, order: " + string.Join(", ", steps.Select(s => $"{s.Filter.Name} (Sun {s.StartElevation:0.0}° to {s.EndElevation:0.0}°)")));
 
+        var wheel = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.Select(f => f.Name).ToList();
+        var notInWheel = steps.Select(s => s.Filter.Name).Where(n => !wheel.Contains(n)).ToList();
+        if (notInWheel.Count > 0) throw new SequenceEntityFailedException("Planned Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", notInWheel) + " (names must match exactly)");
         if (steps.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: no chosen filter has a usable window (see the log for the reasons)");
         int done = 0;
         double? slewedAz = null;
