@@ -66,28 +66,13 @@ public class ModelTests
     }
 
     [Fact]
-    public void ParsesAndRejectsPassbands()
-    {
-        var p = Passband.ParseList("656.3/3.5, 500.7/4/0.8");
-        Assert.Equal(2, p.Count);
-        Assert.Equal(0.8, p[1].Peak);
-        Assert.Throws<FormatException>(() => Passband.ParseList("abc"));
-        Assert.Throws<FormatException>(() => Passband.ParseList("656/0"));
-        Assert.Throws<FormatException>(() => Passband.ParseList("656/3/1.5"));
-        Assert.Throws<FormatException>(() => Passband.ParseList(""));
-        Assert.Throws<FormatException>(() => Passband.ParseList("NaN/4"));
-        Assert.Throws<FormatException>(() => Passband.ParseList("656/4/NaN"));
-        Assert.Throws<FormatException>(() => Passband.ParseList("656/Infinity"));
-    }
-
-    [Fact]
     public void BrightEverywhereIsReportedAsTooBright() =>
         Assert.Equal(WindowKind.TooBright, Model.FindWindow(Example, new[] { L }, 1e7, 2e7).Kind);
 
     [Fact]
     public void PlannerHandlesBlankPassbandsAndTooBright()
     {
-        var rows = Planner.Plan(Example, 1e7, 2e7, new[] { new FilterDef("L", "552.5/265/0.95") }, 35.8, -78.6,
+        var rows = Planner.Plan(Example, 1e7, 2e7, new[] { new FilterDef("L", FilterKind.Luminance) }, 35.8, -78.6,
             new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
         Assert.Contains("too bright", rows[0].Window);
     }
@@ -116,11 +101,11 @@ public class ModelTests
     [Fact]
     public void PlannerFormatsRowsAndBadInput()
     {
-        var rows = Planner.Plan(Example, 1, 10, new[] { new FilterDef("L", "552.5/265/0.95"), new FilterDef("X", "nope") },
+        var rows = Planner.Plan(Example, 1, 10, new[] { new FilterDef("L", FilterKind.Luminance), new FilterDef("X", FilterKind.Unset) },
             35.8, -78.6, new DateTime(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc), TimeZoneInfo.Utc);
         Assert.Equal("Sun up", rows[0].Now);
         Assert.Matches(@"^(\w{3} )?\d\d:\d\d-(\w{3} )?\d\d:\d\d$", rows[0].Dusk);
-        Assert.Contains("Bad passband", rows[1].Now);
+        Assert.Contains("choose a filter type", rows[1].Now);
     }
 
     [Fact]

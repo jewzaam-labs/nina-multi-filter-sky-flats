@@ -1,31 +1,7 @@
-using System.Globalization;
-
 namespace SkyFlat.Core;
 
 /// <summary>One filter passband modelled as a box: centre and full width in nm, peak transmission 0..1.</summary>
-public record Passband(double CenterNm, double WidthNm, double Peak = 0.9)
-{
-    /// <summary>Parses "656.3/3.5" or "656.3/3.5/0.9", several separated by ',' or ';' (dual-band filters).</summary>
-    public static List<Passband> ParseList(string text)
-    {
-        var list = new List<Passband>();
-        foreach (var part in text.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var f = part.Split('/', StringSplitOptions.TrimEntries);
-            if (f.Length is < 2 or > 3
-                || !double.TryParse(f[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var c)
-                || !double.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
-                || !(w > 0 && c - w / 2 >= 300 && c + w / 2 <= 1000))
-                throw new FormatException($"Bad passband '{part}': use centre/width[/peak], e.g. 656.3/3.5");
-            double peak = 0.9;
-            if (f.Length == 3 && (!double.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out peak) || !(peak > 0 && peak <= 1)))
-                throw new FormatException($"Bad peak transmission in '{part}': use 0..1");
-            list.Add(new Passband(c, w, peak));
-        }
-        if (list.Count == 0) throw new FormatException("No passband given");
-        return list;
-    }
-}
+public record Passband(double CenterNm, double WidthNm, double Peak = 0.9);
 
 /// <summary>Telescope + camera + exposure target. FocalRatio and PixelUm describe the optical train; Throughput is mirrors/lenses/obstruction lumped.</summary>
 public record Rig(double FocalRatio, double PixelUm = 3.76, double Throughput = 0.75, double Gain = 100,

@@ -40,13 +40,18 @@
                     <TextBlock Text="elevation m" VerticalAlignment="Center" />
                     <TextBox Width="60" Margin="4,0,0,0" Text="{Binding ElevM}" AutomationProperties.AutomationId="SfElev" />
                 </WrapPanel>
-                <TextBlock Text="Filters: name, passbands as centre/width[/peak] in nm, comma-separated for dual-band" FontWeight="Bold" />
+                <TextBlock Text="Filters: pick the type; narrowband also needs the width printed on the filter (nm)" FontWeight="Bold" />
                 <ItemsControl ItemsSource="{Binding Filters}" AutomationProperties.AutomationId="SfFilters">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBox Width="90" Text="{Binding Name}" AutomationProperties.Name="Filter name" />
-                                <TextBox Width="260" Margin="6,0" Text="{Binding Passbands}" AutomationProperties.Name="Passbands" />
+                                <ComboBox Width="170" Margin="6,0" AutomationProperties.Name="Filter type"
+                                          ItemsSource="{Binding DataContext.KindChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                          DisplayMemberPath="Label" SelectedValuePath="Kind" SelectedValue="{Binding Kind}" />
+                                <ComboBox Width="80" Margin="0,0,6,0" AutomationProperties.Name="Width nm" IsEnabled="{Binding HasWidth}"
+                                          ItemsSource="{Binding DataContext.WidthChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                          ItemStringFormat="{}{0} nm" SelectedItem="{Binding WidthNm}" />
                                 <Button Content="Remove" Padding="6,0" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                             </StackPanel>
                         </DataTemplate>

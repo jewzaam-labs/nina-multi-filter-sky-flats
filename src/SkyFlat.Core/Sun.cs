@@ -3,7 +3,10 @@ namespace SkyFlat.Core;
 public static class Sun
 {
     /// <summary>Geometric elevation (deg, no refraction) of the Sun's centre. Low-precision Almanac series, good to about 0.01 deg.</summary>
-    public static double Elevation(DateTime utc, double latDeg, double lonDeg)
+    public static double Elevation(DateTime utc, double latDeg, double lonDeg) => Position(utc, latDeg, lonDeg).Elevation;
+
+    /// <summary>Geometric elevation and azimuth (deg, north 0, east 90) of the Sun's centre.</summary>
+    public static (double Elevation, double Azimuth) Position(DateTime utc, double latDeg, double lonDeg)
     {
         double n = utc.ToUniversalTime().Subtract(new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalDays;
         double L = 280.460 + 0.9856474 * n, g = Rad(357.528 + 0.9856003 * n);
@@ -14,7 +17,8 @@ public static class Sun
         double gmst = 280.46061837 + 360.98564736629 * n;
         double ha = Rad(gmst + lonDeg) - ra, lat = Rad(latDeg);
         double sinAlt = Math.Sin(dec) * Math.Sin(lat) + Math.Cos(dec) * Math.Cos(lat) * Math.Cos(ha);
-        return Deg(Math.Asin(Math.Clamp(sinAlt, -1, 1)));
+        double az = Math.Atan2(-Math.Sin(ha) * Math.Cos(dec), Math.Sin(dec) * Math.Cos(lat) - Math.Cos(dec) * Math.Sin(lat) * Math.Cos(ha));
+        return (Deg(Math.Asin(Math.Clamp(sinAlt, -1, 1))), (Deg(az) % 360 + 360) % 360);
     }
 
     /// <summary>Next time (UTC) within <paramref name="span"/> after <paramref name="from"/> that the Sun crosses <paramref name="elev"/> in the given direction; null if none.</summary>

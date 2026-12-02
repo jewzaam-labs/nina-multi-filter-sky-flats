@@ -2,14 +2,12 @@ using System.Globalization;
 
 namespace SkyFlat.Core;
 
-public record FilterDef(string Name, string Passbands);
-
 /// <summary>One display row: everything is already formatted for the panel and the log.</summary>
 public record PlanRow(string Name, string Now, string Window, string Dusk, string Dawn);
 
 public static class Planner
 {
-    /// <summary>Predicts for every filter the current exposure, the Sun-elevation window and today's dusk/dawn clock times (local).</summary>
+    /// <summary>Predicts for every filter the current exposure, the Sun-elevation window and the next dusk/dawn clock times (local; the elevation is the real quantity).</summary>
     public static List<PlanRow> Plan(Rig rig, double tMin, double tMax, IEnumerable<FilterDef> filters,
                                      double lat, double lon, DateTime nowUtc, TimeZoneInfo tz)
     {
@@ -19,29 +17,22 @@ public static class Planner
         foreach (var f in filters)
         {
             List<Passband> bands;
-            try { bands = Passband.ParseList(f.Passbands); }
+            try { bands = Filters.Bands(f); }
             catch (FormatException e) { rows.Add(new PlanRow(f.Name, e.Message, "", "", "")); continue; }
 
             string now = sun > Model.MaxH ? "Sun up"
                 : sun < Model.MinH ? "night"
                 : Fmt(Model.Exposure(rig, bands, sun)) + (sun > Model.GoodH ? " ?" : "");
             var w = Model.FindWindow(rig, bands, tMin, tMax);
-            if (w.Kind == WindowKind.TooDim)
+            if (w.Kind != WindowKind.Ok)
             {
-                rows.Add(new PlanRow(f.Name, now, "too dim: raise max exposure", "", ""));
-                continue;
-            }
-            if (w.Kind == WindowKind.TooBright)
-            {
-                rows.Add(new PlanRow(f.Name, now, "too bright: lower min exposure", "", ""));
+                rows.Add(new PlanRow(f.Name, now, w.Kind == WindowKind.TooDim ? "too dim: raise max exposure" : "too bright: lower min exposure", "", ""));
                 continue;
             }
             string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "");
             // Window ends are model limits when null: use them as the clock bounds too.
             double hOpen = w.Open ?? Model.MaxH, hClose = w.Close ?? Model.MinH;
-            string dusk = Span(nowUtc, lat, lon, hOpen, hClose, true, tz);
-            string dawn = Span(nowUtc, lat, lon, hClose, hOpen, false, tz);
-            rows.Add(new PlanRow(f.Name, now, win, dusk, dawn));
+            rows.Add(new PlanRow(f.Name, now, win, Span(nowUtc, lat, lon, hOpen, hClose, true, tz), Span(nowUtc, lat, lon, hClose, hOpen, false, tz)));
         }
         return rows;
     }
