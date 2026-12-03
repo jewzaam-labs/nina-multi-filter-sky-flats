@@ -6,7 +6,7 @@ NINA plugin "Sky Flat Planner": predicts per filter, from the Sun's elevation, w
 - `src/SkyFlat.Core` (net8.0): `Model` (Patat 2006 zenith sky brightness, ASI2600MM QE/gain, photon budget, window search), `Filters` (type list + width -> passbands; name detection; no passband text entry), `Sun` (elevation, azimuth, next crossing), `Scheduler` (dusk/dawn order, wait/go/missed decision), `Pointing` (anti-solar alt/az above the horizon), `Planner` (formatted panel rows).
 - `src/SkyFlat.Plugin` (net8.0-windows, NINA.Plugin 3.2.0.9001): dockable "Sky Flat Planner" panel (Imaging tab) and the sequencer instruction `PlannedSkyFlats` (category "Sky Flat Planner"). It waits on Sun elevation, optionally slews once to the anti-solar point as soon as it runs (no wait; put a wait before it if needed), takes per-filter manual Sun-elevation overrides from the panel, and runs NINA's own `SkyFlat` per filter (closed-loop exposure and saving), seeded with the predicted exposure. Settings: one file per NINA profile, `%LOCALAPPDATA%\NINA\SkyFlatPlanner\settings-<profile id>.json` (the old `settings.json` seeds a profile once). Focal ratio, site and filters come from the NINA profile when set; a blank profile (this laptop) needs them in the panel.
 - `scripts/deploy.ps1`: builds and copies to `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. Close NINA first (locked DLLs).
-- Tests: `dotnet test tests/SkyFlat.Core.Tests` (net10.0). Gate: `make check` where make exists, else `powershell -File scripts/check.ps1`.
+- Tests: `dotnet test tests/SkyFlat.Core.Tests` (net10.0). Gate: `make check`.
 - Test hook: `SKYFLAT_FAKE_UTC=2026-12-02T21:55:30Z` starts the plugin clock at that instant (logged as a warning). NINA's UIA tree is shallow: drive the UI by screen coordinates and read `%LOCALAPPDATA%\NINA\Logs`.
 
 ## Verified 2026-12-02 in NINA 3.2.0.9001
@@ -20,7 +20,7 @@ The panel's "Measure filter change time" button times real filter changes (needs
 - Settings are per-profile JSON files, not `PluginOptionsAccessor`; there is no Options page.
 - The view model is a static bridge (`SkyFlatPlugin.GetModel`) because the manifest, dockable and sequence item live in separate MEF containers.
 - No Moq/FluentAssertions/coverage gate yet; plugin-side code (Clone, Execute, view model) has no unit tests because it needs NINA assemblies.
-- `make` is not installed here; `scripts/check.ps1` is the equivalent and the Makefile calls it.
+- `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes` then `scripts/check.ps1` (build + tests). `make help` needs grep/sed from Git for Windows on PATH.
 
 ## Compatibility surfaces
 Changing these breaks users: the settings file schema and location, the `PlannedSkyFlats` class name and its serialized properties (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.

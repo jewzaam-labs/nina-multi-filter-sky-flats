@@ -28,7 +28,7 @@ Settings are saved per NINA profile under `%LOCALAPPDATA%\NINA\SkyFlatPlanner\`.
 
 ## Development
 
-`make check` (or `powershell -File scripts/check.ps1` where make is not installed) builds the plugin and runs the unit tests. `dotnet format SkyFlat.sln` applies formatting.
+`make check` checks formatting, builds the plugin and runs the unit tests (`scripts/check.ps1` does the build and tests step on its own). `dotnet format SkyFlat.sln` applies formatting.
 
 ## Security
 

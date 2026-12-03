@@ -1,4 +1,4 @@
-# `make check` is the gate. On Windows without make, run `powershell -File scripts/check.ps1` (same build and tests).
+# `make check` is the gate (format check, build, unit tests).
 .DEFAULT_GOAL := check
 PWSH ?= powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
 
