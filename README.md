@@ -5,6 +5,7 @@ NINA plugin that predicts, from the Sun's elevation, when each filter's sky-flat
 ## Documentation
 
 - [Research and model](docs/research.md): sources, formulas and expected accuracy.
+- [Validation data](docs/validation.md): a known-good real morning sequence the model is checked against.
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md): layout, test hooks and what was verified.
 

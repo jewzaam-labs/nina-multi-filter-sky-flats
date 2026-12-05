@@ -25,6 +25,8 @@ The panel's "Measure filter change time" button times real filter changes (needs
 ## Compatibility surfaces
 Changing these breaks users: the settings file schema and location, the `PlannedSkyFlats` class name and its serialized properties (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.
 
+Real-world reference: [docs/validation.md](docs/validation.md) (the user's known-good morning sequence; `KnownGoodSequenceTests` guards it).
+
 ## Limits
 OSC / Bayer channels, learning the sky offset from real flats, off-zenith brightness (model is zenith; pointing at 80 deg adds roughly 20-50% error that the closed loop absorbs), binning (enter the binned pixel size), Accuracy ~x2, worse above -5 deg (extrapolated).
 
