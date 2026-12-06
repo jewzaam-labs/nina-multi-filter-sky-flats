@@ -76,6 +76,7 @@ public partial class PlannedSkyFlats
         if (SlewToPointing) await Slew(c, token);
 
         var csv = new List<string> { Probe.CsvHeader };
+        bool written = false;
         var ratios = chosen.ToDictionary(f => f.Name, _ => new List<double>());
         double lastSun = double.NaN; var lastTime = DateTime.MinValue; int rounds = 0;
         string path = Path.Combine(TestDir, $"test-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
@@ -105,14 +106,15 @@ public partial class PlannedSkyFlats
         }
         finally
         {
-            try { Directory.CreateDirectory(TestDir); File.WriteAllLines(path, csv); Logger.Info($"SkyFlat test: {csv.Count - 1} probes written to {path}"); }
+            try { Directory.CreateDirectory(TestDir); File.WriteAllLines(path, csv); written = true; Logger.Info($"SkyFlat test: {csv.Count - 1} probes written to {path}"); }
             catch (Exception e) { Logger.Error("SkyFlat test: could not write the results file", e); }
         }
 
         int usable = ratios.Values.Sum(v => v.Count);
         if (usable == 0) throw new SequenceEntityFailedException("Planned Sky Flats test: no probe found an exposure (see the log); nothing was learned");
         if (LearnFromTest) LearnFactors(model, ratios);
-        Notification.ShowSuccess($"Sky flat test: {usable} usable probes in {rounds} rounds, results in {path}");
+        if (written) Notification.ShowSuccess($"Sky flat test: {usable} usable probes in {rounds} rounds, results in {path}");
+        else Notification.ShowWarning($"Sky flat test: {usable} usable probes in {rounds} rounds, but the results file could not be written (see the NINA log)");
     }
 
     /// <summary>One flat through NINA's own closed loop, as a snapshot; returns what it found and how long it took.</summary>

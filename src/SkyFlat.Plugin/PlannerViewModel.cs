@@ -174,7 +174,14 @@ public class PlannerViewModel : INotifyPropertyChanged
             if (File.Exists(path))
             {
                 var loaded = JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(path), Json) ?? new();
-                return Migrate(loaded, File.ReadAllText(path));
+                var migrated = Migrate(loaded, File.ReadAllText(path));
+                if (path == LegacyPath)
+                {
+                    // Seed this profile once, then retire the old file so later profiles start from defaults.
+                    File.Copy(LegacyPath, SettingsPath, true);
+                    File.Move(LegacyPath, LegacyPath + ".migrated", true);
+                }
+                return migrated;
             }
         }
         catch (Exception e)
