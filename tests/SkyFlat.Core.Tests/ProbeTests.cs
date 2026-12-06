@@ -40,9 +40,9 @@ public class ProbeTests
     [Fact]
     public void CsvLineHasNoSiteDataAndSurvivesFailedProbes()
     {
-        var ok = Probe.CsvLine(new DateTime(2026, 12, 7, 11, 5, 9, DateTimeKind.Utc), "Ha", -1.234, 8.2, 0.41, 7.1, 31.5, "ok");
-        Assert.Equal("2026-12-07T11:05:09,Ha,-1.234,8.200,0.410,7.100,1.155,31.5,ok", ok);
-        var failed = Probe.CsvLine(new DateTime(2026, 12, 7, 11, 5, 9, DateTimeKind.Utc), "L,x", -4, 0, 0, 2, 20, "no exposure found, cloud?");
+        var ok = Probe.CsvLine(new DateTime(2026, 12, 7, 11, 5, 9, DateTimeKind.Utc), false, "Ha", -1.234, 8.2, 0.41, 7.1, 31.5, "ok");
+        Assert.Equal("2026-12-07T11:05:09,dawn,Ha,-1.234,8.200,0.410,7.100,1.155,31.5,ok", ok);
+        var failed = Probe.CsvLine(new DateTime(2026, 12, 7, 11, 5, 9, DateTimeKind.Utc), true, "L,x", -4, 0, 0, 2, 20, "no exposure found, cloud?");
         Assert.Equal(Probe.CsvHeader.Split(',').Length, failed.Split(',').Length);
     }
 }

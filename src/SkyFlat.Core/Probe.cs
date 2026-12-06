@@ -8,7 +8,7 @@ public enum ProbePhase { Waiting, Active, Finished }
 /// <summary>Test mode helpers: when a repeated one-flat probe may run, when the next one is due, and what to learn from the results.</summary>
 public static class Probe
 {
-    public const string CsvHeader = "utc,filter,sun_altitude_deg,exposure_s,adu_fraction,predicted_s,real_over_model,seconds_taken,outcome";
+    public const string CsvHeader = "utc,direction,filter,sun_altitude_deg,exposure_s,adu_fraction,predicted_s,real_over_model,seconds_taken,outcome";
 
     /// <summary>The Sun moves from <paramref name="high"/> down to <paramref name="low"/> at dusk and the other way at dawn; probes run only between the two.</summary>
     public static ProbePhase PhaseOf(double sun, bool dusk, double high, double low) =>
@@ -27,11 +27,11 @@ public static class Probe
         return ok.Count % 2 == 1 ? ok[ok.Count / 2] : (ok[ok.Count / 2 - 1] + ok[ok.Count / 2]) / 2;
     }
 
-    public static string CsvLine(DateTime utc, string filter, double sun, double exposure, double fraction, double predicted, double seconds, string outcome)
+    public static string CsvLine(DateTime utc, bool dusk, string filter, double sun, double exposure, double fraction, double predicted, double seconds, string outcome)
     {
         var inv = CultureInfo.InvariantCulture;
         string ratio = predicted > 0 && exposure > 0 ? (exposure / predicted).ToString("0.000", inv) : "";
-        return string.Join(",", utc.ToString("yyyy-MM-ddTHH:mm:ss", inv), filter.Replace(',', ' '), sun.ToString("0.000", inv),
+        return string.Join(",", utc.ToString("yyyy-MM-ddTHH:mm:ss", inv), dusk ? "dusk" : "dawn", filter.Replace(',', ' '), sun.ToString("0.000", inv),
             exposure > 0 ? exposure.ToString("0.000", inv) : "", fraction > 0 ? fraction.ToString("0.000", inv) : "",
             predicted > 0 ? predicted.ToString("0.000", inv) : "", ratio, seconds.ToString("0.0", inv), outcome.Replace(',', ';'));
     }

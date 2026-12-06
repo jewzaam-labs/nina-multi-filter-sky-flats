@@ -94,3 +94,17 @@ What the plan predicts besides exposures is how long a run takes: per filter a f
 Run time of consecutive filters (81 runs of 3 to 8 filters, median 5.2 min, p10 to p90 3.1 to 7.7 min): real run time divided by the plugin's prediction was **1.14** (p10 to p90 0.95 to 1.29) with the old defaults, so the plan was about 14 % short. Refitted defaults (filter change 15 s + focus 5 s, download 1.1 s, 2 trial frames) give **1.04** (0.87 to 1.20); per block 1.06 (0.85 to 1.33). Those are now the defaults; saved settings with the old defaults are migrated, values the user changed are kept. The per-filter fixed overhead is a bit higher on the C8 EdgeHD rig (24 s) than on the ATR585M rig (18 s): the Measure button can capture the real filter change, but the extra is NINA's own work around each filter, which the logs show for both rigs.
 
 Window clock times depend on the Sun altitude: the computed Sun altitude matches NINA's own to about 0.1 degrees (section 1), about 30 seconds of clock time. The exposure each filter needs at a given Sun altitude is within about 20 to 40 % (sections 1 and 3).
+
+## 6. Evening versus morning (2026-12-06)
+
+Real/model medians with the calibrated model, split by time of day (evening = afternoon to midnight local):
+
+| Camera | Class | Evening (frames, nights) | Morning (frames, nights) |
+|---|---|---|---|
+| ASI2600MM (C8 EdgeHD) | broadband | 1.08 (11, 3) | 1.05 (147, 25) |
+| ASI2600MM | narrowband | 1.18 (18, 3) | 0.95 (123, 24) |
+| ATR585M | both | no evening frames | 0.56 / 0.41 |
+| AP26CC (R135) | broadband | 3.62 (17, 14) | 5.20 (17, 5) |
+| AP26CC | narrowband | 3.43 (17, 14) | 2.33 (18, 4) |
+
+The ASI2600MM shows no evening/morning difference in broadband and +24 % in narrowband, but that rests on 3 evening nights. The AP26CC differs in opposite directions for broadband (-30 %) and narrowband (+47 %), which points to a Sun-altitude or filter mix effect rather than a darker evening sky. There is not enough evening data to justify separate dusk and dawn calibration, so the planner uses one. What does differ is already structural (order reversed, window direction, Ha/SII reaching the horizon in the morning, a window closing as the sky darkens in the evening). Test mode now records `dusk` or `dawn` in each row, so a dusk test and a dawn test will show whether a separate factor is needed.

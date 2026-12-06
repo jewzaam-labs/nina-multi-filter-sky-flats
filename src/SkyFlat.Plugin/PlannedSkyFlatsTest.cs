@@ -35,9 +35,6 @@ public partial class PlannedSkyFlats
     /// <summary>Multiply each tested filter's "Exposure x" by the measured real/model ratio when at least 3 probes were usable.</summary>
     [JsonProperty] public bool LearnFromTest { get; set; } = true;
 
-    // The search range is wider than a run's, so probes still give data when the sky is much brighter or dimmer than planned.
-    const double ProbeMinExposure = 0.05, ProbeMaxExposure = 60;
-
     static string TestDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "SkyFlatPlanner", "tests");
 
     void CopyTestSettings(PlannedSkyFlats c)
@@ -92,7 +89,7 @@ public partial class PlannedSkyFlats
                 {
                     token.ThrowIfCancellationRequested();
                     var r = await ProbeFilter(f, c, progress, token);
-                    csv.Add(Probe.CsvLine(r.Start, f.Name, r.Sun, r.Exposure, r.Fraction, r.Predicted, r.Seconds, r.Outcome));
+                    csv.Add(Probe.CsvLine(r.Start, dusk, f.Name, r.Sun, r.Exposure, r.Fraction, r.Predicted, r.Seconds, r.Outcome));
                     Logger.Info($"SkyFlat test: round {rounds} {f.Name} Sun {r.Sun:0.00}° exposure {r.Exposure:0.00} s (model {r.Predicted:0.00} s) {r.Outcome}, {r.Seconds:0} s");
                     if (r.Outcome == "ok" && r.Predicted > 0) ratios[f.Name].Add(r.Exposure / r.Predicted);
                 }
@@ -120,14 +117,14 @@ public partial class PlannedSkyFlats
         double sunStart = Sun.Elevation(start, c.Lat, c.Lon);
         var flat = new NinaSkyFlat(profile, camera, telescope, imaging, imageSave, imageHistory, filterWheel, twilight)
         {
-            MinExposure = ProbeMinExposure,
-            MaxExposure = ProbeMaxExposure,
+            MinExposure = c.MinExposure,   // the run's limits: a probe that does not fit them ends quickly
+            MaxExposure = c.MaxExposure,
             HistogramTargetPercentage = c.FillFraction
         };
         flat.GetSwitchFilterItem().Filter = info;
         flat.GetIterations().Iterations = 1;
         var shot = flat.GetExposureItem();
-        shot.ExposureTime = Math.Clamp(Model.Exposure(c.Rig, bands, sunStart), ProbeMinExposure, ProbeMaxExposure);
+        shot.ExposureTime = Math.Clamp(Model.Exposure(c.Rig, bands, sunStart), c.MinExposure, c.MaxExposure);
         shot.Gain = c.Gain;
         shot.ImageType = CaptureSequence.ImageTypes.SNAPSHOT;   // a probe is not a calibration frame
         flat.AttachNewParent(Parent);
@@ -138,7 +135,7 @@ public partial class PlannedSkyFlats
         double seconds = (SkyClock.UtcNow - start).TotalSeconds;
         double sun = Sun.Elevation(start.AddSeconds(seconds / 2), c.Lat, c.Lon);   // the exposure was settled around the middle of the probe
         double adu = flat.DeterminedHistogramADU, expo = shot.ExposureTime;
-        if (outcome == "ok" && (!(adu > 0) || !(expo > 0) || flat.GetIterations().CompletedIterations < 1)) outcome = "no exposure found";
+        if (outcome == "ok" && (!(adu > 0) || !(expo > 0) || flat.GetIterations().CompletedIterations < 1)) outcome = "no exposure within the min/max limits";
         if (outcome != "ok") return (start, sun, 0, 0, 0, seconds, outcome);
         double fraction = adu / 65535;
         double predicted = Model.Exposure(c.Rig with { FillFraction = fraction }, bands, sun);
