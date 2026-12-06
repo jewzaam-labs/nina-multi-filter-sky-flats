@@ -9,7 +9,7 @@ namespace SkyFlat.Core.Tests;
 /// </summary>
 public class KnownGoodSequenceTests
 {
-    static readonly Rig Rig50 = new(10, 3.76, 0.75, 100, 0.5, 0, 999);
+    static readonly Rig Rig50 = new(10, 3.76, 0.75, 100, 0.5, Model.CalibratedSkyOffsetMag, 999);
     static readonly Rig Rig40 = Rig50 with { FillFraction = 0.4 };
 
     // name, filter, rig, wait-until Sun altitude (dawn start), max exposure s; min exposure is 0.5 s in all of them.
@@ -24,28 +24,27 @@ public class KnownGoodSequenceTests
         ("S", new("S", FilterKind.SII, 4), Rig40, 1, 20),
     };
 
-    [Fact]
-    public void EveryUserStartAltitudeIsInsideTheModelWindow()
+    // Real flats from the user's C8 EdgeHD at f/10 with the ASI2600MM (NINA logs 2024-2026, Raleigh, 28 nights, mostly mornings): per filter and Sun-altitude bin the
+    // median Sun altitude (deg), the median exposure NINA settled on (s), the histogram fraction it reached, and the number of frames. Source and method: docs/validation.md.
+    static readonly (string Filter, double Sun, double Exposure, double Fill, int Frames)[] Measured =
     {
-        foreach (var s in Sequence)
-        {
-            var w = Filters.WindowFor(s.Rig, s.Filter, Filters.Bands(s.Filter), 0.5, s.Max);
-            Assert.Equal(WindowKind.Ok, w.Kind);
-            Assert.True(s.Start >= (w.Close ?? Model.MinH), $"{s.Name}: start {s.Start} is below the window start {w.Close}");
-            Assert.True(w.Open is null || s.Start <= w.Open, $"{s.Name}: start {s.Start} is above the window end {w.Open}");
-        }
-    }
+        ("L", -3.79, 2.243, 0.510, 28), ("B", -3.52, 3.047, 0.511, 27), ("G", -3.21, 4.344, 0.507, 25), ("R", -2.85, 3.714, 0.506, 26),
+        ("O", -1.54, 11.814, 0.413, 14), ("O", -0.79, 7.374, 0.410, 16), ("H", -0.52, 14.943, 0.407, 8),
+        ("H", 1.24, 8.316, 0.406, 14), ("S", 1.70, 6.313, 0.406, 16),   // above 0 deg: empirical slope from these frames
+    };
 
     [Fact]
-    public void PredictedExposureAtEachStartIsWithinTheUsersLimits()
+    public void CalibratedModelReproducesTheRealMedianExposures()
     {
-        foreach (var s in Sequence)
+        foreach (var m in Measured)
         {
-            double e = Model.Exposure(s.Rig, Filters.Bands(s.Filter), s.Start);
-            Assert.InRange(e, 0.5, s.Max);
+            var def = Sequence.First(s => s.Name == m.Filter).Filter;
+            double predicted = Model.Exposure(Rig50 with { FillFraction = m.Fill }, Filters.Bands(def), m.Sun);
+            double ratio = m.Exposure / predicted;
+            // Medians of 8-28 frames; the rows with the Sun above 0 rest on the thinnest data.
+            Assert.True(ratio is > 0.65 and < 1.45, $"{m.Filter} at Sun {m.Sun} ({m.Frames} frames): real {m.Exposure} s, model {predicted:0.00} s (real/model {ratio:0.00})");
         }
     }
-
     [Fact]
     public void DawnOrderMatchesTheUsersSequence()
     {

@@ -30,7 +30,7 @@ public static class Planner
                 continue;
             }
             string now = NowText(rig, bands, w, sun, Scheduler.IsDusk(nowUtc, lat, lon));
-            string win = $"{El(w.Open, "above 0")} to {El(w.Close, "below -15")}" + (w.LowConfidence ? " (low confidence)" : "") + (w.Manual ? " (manual)" : "");
+            string win = $"{El(w.Open, "above " + Model.MaxH)} to {El(w.Close, "below " + Model.MinH)}" + (w.LowConfidence ? " (low confidence)" : "") + (w.Manual ? " (manual)" : "");
             // Window ends are model limits when null: use them as the clock bounds too.
             double hOpen = w.Open ?? Model.MaxH, hClose = w.Close ?? Model.MinH;
             rows.Add(new PlanRow(f.Name, now, win, Span(nowUtc, lat, lon, hOpen, hClose, true, tz), Span(nowUtc, lat, lon, hClose, hOpen, false, tz)));

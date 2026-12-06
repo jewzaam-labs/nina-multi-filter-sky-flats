@@ -17,6 +17,12 @@ public static class Filters
 
     const double Ha = 656.3, OIII = 500.7, SII = 671.6;
 
+    /// <summary>
+    /// Effective peak transmission for the narrowband boxes. The nominal 0.9 over-predicts what the same real flats show (docs/validation.md) by about 1.5x:
+    /// narrowband exposures were measured at 0.6 of the nominal rate once the broadband offset is applied. Empirical, not a filter spec.
+    /// </summary>
+    const double NarrowbandPeak = 0.6;
+
     /// <summary>The filter's window: the sky model, with the user's manual Sun elevations replacing either end. Both ends manual also rescues a filter the model calls too dim/bright.</summary>
     public static Window WindowFor(Rig rig, FilterDef f, IReadOnlyList<Passband> bands, double tMin, double tMax)
     {
@@ -57,11 +63,11 @@ public static class Filters
             FilterKind.Red => new() { new(642.5, 95, 0.95) },
             FilterKind.Green => new() { new(535, 90, 0.95) },
             FilterKind.Blue => new() { new(455, 110, 0.95) },
-            FilterKind.Ha => new() { new(Ha, w) },
-            FilterKind.OIII => new() { new(OIII, w) },
-            FilterKind.SII => new() { new(SII, w) },
-            FilterKind.HaOIII => new() { new(Ha, w), new(OIII, w) },
-            FilterKind.SIIOIII => new() { new(SII, w), new(OIII, w) },
+            FilterKind.Ha => new() { new(Ha, w, NarrowbandPeak) },
+            FilterKind.OIII => new() { new(OIII, w, NarrowbandPeak) },
+            FilterKind.SII => new() { new(SII, w, NarrowbandPeak) },
+            FilterKind.HaOIII => new() { new(Ha, w, NarrowbandPeak), new(OIII, w, NarrowbandPeak) },
+            FilterKind.SIIOIII => new() { new(SII, w, NarrowbandPeak), new(OIII, w, NarrowbandPeak) },
             _ => throw new FormatException($"'{f.Name}': choose a filter type")
         };
     }
@@ -79,9 +85,9 @@ public static class Filters
             "r" or "red" => FilterKind.Red,
             "g" or "green" => FilterKind.Green,
             "b" or "blue" => FilterKind.Blue,
-            "ha" or "halpha" => FilterKind.Ha,
-            "oiii" or "o3" => FilterKind.OIII,
-            "sii" or "s2" => FilterKind.SII,
+            "ha" or "halpha" or "h" => FilterKind.Ha,   // the single letters are how this user's NINA wheels name them (logs, 2024-2026)
+            "oiii" or "o3" or "o" => FilterKind.OIII,
+            "sii" or "s2" or "s" => FilterKind.SII,
             "haoiii" or "hao3" or "halphaoiii" or "ho" => FilterKind.HaOIII,
             "siioiii" or "s2o3" or "so" => FilterKind.SIIOIII,
             _ => FilterKind.Unset

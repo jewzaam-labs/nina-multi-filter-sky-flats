@@ -25,8 +25,8 @@ The panel's "Measure filter change time" button times real filter changes (needs
 ## Compatibility surfaces
 Changing these breaks users: the settings file schema and location, the `PlannedSkyFlats` class name and its serialized properties (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.
 
-Real-world reference: [docs/validation.md](docs/validation.md) (the user's known-good morning sequence; `KnownGoodSequenceTests` guards it).
+Real-world calibration: [docs/validation.md](docs/validation.md) (252 real ASI2600MM twilight flats from the user's NINA logs; `KnownGoodSequenceTests` guards the calibration). Rebuilding the dataset needs the logs on the drop: extract script and Python builder were throwaway tools, outline in that doc.
 
 ## Limits
-OSC / Bayer channels, learning the sky offset from real flats, off-zenith brightness (model is zenith; pointing at 80 deg adds roughly 20-50% error that the closed loop absorbs), binning (enter the binned pixel size), Accuracy ~x2, worse above -5 deg (extrapolated).
+OSC / Bayer channels, learning the sky offset per user from their own flats (the shipped offset is calibrated on one user and site, mostly mornings), off-zenith brightness (model is zenith; pointing at 80 deg adds roughly 20-50% error that the closed loop absorbs), binning (enter the binned pixel size), Accuracy ~x2, worse above -5 deg (extrapolated).
 

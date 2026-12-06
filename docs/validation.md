@@ -1,15 +1,29 @@
 # Validation data
 
-## User's morning sky-flat sequence (known-good), 2026-12-05
+## 1. Real twilight flats from the user's NINA logs (2026-12-06)
 
-C8 EdgeHD at f/10, ASI2600MM, Baader LRGB and narrowband, gain 100, no dither. This sequence works in practice; the user has no raw frames, so it is the only real-world reference.
+Source: 470 NINA logs (2023-2026, two machines) from the drop, plus the 14 NINA profiles for the rig details. Method: every "Found exposure time at X s with histogram ADU A" event was paired with the filter and rig from the saved-file path that follows it (`...\FLAT\<telescope>+<camera>\...\FILTER_<name>_EXP_...`), the focal length from the plate-solve lines, and the Sun altitude computed with this repo's `Sun` code for the user's site and US Eastern time (checked against NINA's own `CurrentSunAltitude` in 2 458 wait events: median difference -0.1 degrees, 80 % within about 0.2). Only ASI2600MM events with the Sun between -8 and +8 degrees were used: **252 frames on 28 nights, mostly mornings** (C8 EdgeHD at f/7 and f/10, one C8 at f/6.3, one C9 EdgeHD, one SQA55). Raw logs are not in the repo (private); the aggregates below and the median rows in `KnownGoodSequenceTests` are.
+
+Uncalibrated model (Patat 2006 as published, throughput 0.75): **real exposures were 2.4 times longer than predicted** (median real/model per filter: B 2.0, G 2.6, L 2.1, R 2.0, Ha 2.8, OIII 2.7, SII 2.9), with small scatter within a filter (0.05-0.2 dex, about 12-60 %). So the model's structure holds and it needs a constant:
+
+- `Model.CalibratedSkyOffsetMag = 0.75` mag (the sky at this site is that much fainter than the Paranal fit; the whole 2.4x is not throughput).
+- Narrowband effective peak transmission 0.6 instead of 0.9 (narrowband needed a further 1.5x).
+- Above the horizon the model continues at 0.15 mag per degree up to +3 degrees (`MaxH`), fitted to about 50 Ha/SII frames at 0 to +3 degrees; thin data.
+
+After calibration, per filter and Sun-altitude bin on the C8 EdgeHD at f/10, real/model medians are L 0.96, B 0.98, G 1.18, R 0.97, OIII 0.88 to 1.25, Ha 0.98 to 1.14, SII 0.73 to 1.07 (before the above-horizon slope; SII at +1.7 degrees moved to about 0.9). `CalibratedModelReproducesTheRealMedianExposures` keeps this from drifting.
+
+Limits of this data: almost all mornings (23 evening frames, which looked about 30 % darker, too few to calibrate), one site, three SCT rigs; refractor and fast rigs (f/1.9 HyperStar, f/2.8, f/5.3) have too few ASI2600MM frames and use other cameras, so their throughput is NOT calibrated. ATR585M, AP26CC and DSLR frames were not analysed (different QE curves and ADU scales).
+
+## 2. User's morning sequence (known-good), 2026-12-05
+
+C8 EdgeHD at f/10, ASI2600MM, Baader filters, gain 100, no dither.
 
 | Order | Filter | Waits until Sun altitude | Min / max exposure | Histogram target | Amount |
 |---|---|---|---|---|---|
-| 1-4 | L, B, G, R | -4 degrees | 0.5 / 10 s | 50 % | 15 each |
+| 1-4 | L, B, G, R | -4 degrees (once, before L) | 0.5 / 10 s | 50 % | 15 each |
 | 5 | O | -1 degree | 0.5 / 20 s | 40 % | 15 |
 | 6-7 | H, S | +1 degree | 0.5 / 20 s | 40 % | 15 each |
 
-What the model says about it (uncalibrated, throughput 0.75): every start altitude lies inside the model window for that filter, the predicted exposure at each start is inside the user's limits (L 1.4 s, B 2.6 s, G 4.1 s, R 6.0 s, O 2.5 s, H and S about 2.8 s), and the dawn order the planner produces is the same order. The model cannot say anything above 0 degrees (it holds the horizon value), so H and S at +1 degree are only checked against that cap. The model would allow starting earlier (L about -5.6, narrowband about -2 to -3 with the 20 s cap); the user starts later, with more margin.
+The filters are named with single letters (L, B, G, R, O, H, S), so name detection accepts them. The dawn order the planner produces matches this sequence (Ha and SII are a tie). An earlier note here claimed every filter in the L, B, G, R group starts at -4 degrees; the logs show R actually runs near -2.9 degrees because the wait happens once before L, so that check was replaced by the measured-exposure test above.
 
-[KnownGoodSequenceTests](../tests/SkyFlat.Core.Tests/KnownGoodSequenceTests.cs) encodes these facts. Do not loosen it: a failure means the model drifted.
+`KnownGoodSequenceTests` encodes the order and the measured exposures. Do not loosen it: a failure means the model drifted.

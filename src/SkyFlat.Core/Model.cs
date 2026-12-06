@@ -23,7 +23,19 @@ public static class Model
     static readonly double[] QeNm = { 350, 400, 420, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000 };
     static readonly double[] QeVal = { .142, .723, .844, .897, .910, .818, .702, .557, .417, .307, .223, .136, .095, .044, .019 };
 
-    public const double MinH = -15, MaxH = 0, GoodH = -5;
+    public const double MinH = -15, MaxH = 3, GoodH = -5;
+
+    /// <summary>
+    /// Above the horizon (0 to MaxH deg) the sky brightens only slowly: the user's real Ha/SII flats at +1..+2 deg fit about 0.15 mag per degree (docs/validation.md).
+    /// Thin data (about 50 narrowband frames); not Patat. Brightness holds its extrapolated value at 0 deg and gets this slope above it.
+    /// </summary>
+    const double AboveHorizonMagPerDeg = 0.15;
+
+    /// <summary>
+    /// Sky brightness offset (mag, positive = fainter) that makes the model match 252 real twilight flats (ASI2600MM on C8 EdgeHD at f/7 and f/10, Raleigh, 28 nights,
+    /// docs/validation.md). The Patat fit for Paranal predicts a sky about 0.75 mag brighter than this site delivers. Used as the planner default; the physics tests use 0.
+    /// </summary>
+    public const double CalibratedSkyOffsetMag = 0.75;
     const double ParanalHpa = 743, AbPhotons = 3.631e-23 / 6.62607015e-34, ArcsecPerRad = 206264.806;
 
     public static double Qe(double nm)
@@ -39,14 +51,14 @@ public static class Model
     /// <summary>Zenith sky surface brightness in AB mag/arcsec^2 at wavelength nm for Sun elevation h (deg). Above -5 deg (z under 95) the fit is extrapolated linearly with Patat's slope gamma.</summary>
     public static double SkyAb(double nm, double hDeg, double pressureHpa)
     {
-        double z = 90 - Math.Clamp(hDeg, MinH, MaxH), d = z - 95;
+        double z = 90 - Math.Clamp(hDeg, MinH, 0), d = z - 95;
         var mu = new double[5];
         for (int i = 0; i < 5; i++)
         {
             double vega = z >= 95 ? A0[i] + A1[i] * d + A2[i] * d * d : A0[i] + Gam[i] * d;
             mu[i] = vega + AbOff[i];
         }
-        return Interp(LamEff, mu, nm) - 2.5 * Math.Log10(pressureHpa / ParanalHpa);
+        return Interp(LamEff, mu, nm) - 2.5 * Math.Log10(pressureHpa / ParanalHpa) - AboveHorizonMagPerDeg * Math.Clamp(hDeg, 0, MaxH);
     }
 
     /// <summary>Electrons per pixel per second from the twilight sky through the given passbands.</summary>

@@ -60,7 +60,7 @@ public class PlannerSettings
     public double FillPercent { get; set; } = 50;
     public double MinExposure { get; set; } = 1;
     public double MaxExposure { get; set; } = 10;
-    public double SkyOffsetMag { get; set; }
+    public double SkyOffsetMag { get; set; } = Model.CalibratedSkyOffsetMag;
     public double FlatsPerFilter { get; set; } = 15;
     public double FilterChangeSeconds { get; set; } = 10;
     public double FocusSeconds { get; set; } = 5;
