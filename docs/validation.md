@@ -32,22 +32,22 @@ The filters are named with single letters (L, B, G, R, O, H, S), so name detecti
 
 Same method as section 1, but the model is the ASI2600MM-calibrated one, so a number below is "real exposure divided by the model exposure": **the value to enter as that filter's "Exposure x" on that rig**. 1.0 means the model is right.
 
-### SQA55 f/5.3 + ATR585M (mono, 2.9 um): three periods, two filter sets
+### SQA55 f/5.3 + ATR585M (mono, 2.9 um): three periods, two narrowband filter sets
 
-The first analysis pooled everything and gave misleading numbers; the user pointed out the narrowband filters were changed. Per night, the narrowband ratios jump between 2025-11-02 and 2025-11-18 (Ha 0.16 to 0.37, OIII 0.50 to 0.95, SII 0.13 to 0.28, about 2.3x) while the broadband ratios barely move (L 0.45 to 0.50). That is a switch to narrower filters.
+Per night, the narrowband ratios step by about 2.3x between 2025-11-02 and 2025-11-18 while the broadband ratios barely move (L 0.45 to 0.50): the narrowband filters were swapped. Filters, as stated by the user (the ToupTek product page returned HTTP 429 when fetched, so the widths are the user's statement, not verified here): before, ToupTek SHO 7 nm, 1.25"; after, Antlia 3 nm, 1.25". The step in the data (2.3x) is what the width ratio predicts (7 / 3 = 2.33), which supports it.
 
-| Period (frames, nights) | L | R | G | B | Ha | OIII | SII |
-|---|---|---|---|---|---|---|---|
-| A: 2025-09 to 2025-11-02 (78, 11), original narrowband filters | 0.47 | 0.37 | 0.56 | 0.53 | 0.17 | 0.50 | 0.13 |
-| B: 2025-11-18 to 2026-02 (53, 8), narrower filters | 0.57 | 0.48 | 0.64 | 0.55 | 0.42 | 1.08 | 0.30 |
-| C: 2026-05 to 2026-07 (49, 7), narrower filters | 0.67 | 0.62 | 0.78 | 0.61 | 0.59 | 1.49 | 0.40 |
+Model run with the real widths (7 nm in period A, 3 nm in B and C); the number is real exposure / model exposure, i.e. the "Exposure x" for that filter:
 
-All three periods were modelled with the user's current widths (Ha 3.5, OIII 4, SII 4 nm). If period A's filters are about 2.2x wider than those (the Baader 7 / 8.5 / 8 nm set would be 2.0 / 2.1 / 2.0x), its narrowband factors become Ha 0.34, OIII 1.06, SII 0.26, which match period B (0.42, 1.08, 0.30). So the camera correction is the same in both periods once the filter widths are right; **the widths of the old filters are inferred, not logged: please confirm them**. Use the period B or C column for the current filters.
+| Period (frames, nights) | Filters | L | R | G | B | Ha | OIII | SII |
+|---|---|---|---|---|---|---|---|---|
+| A: 2025-09 to 2025-11-02 (78, 11) | ToupTek 7 nm | 0.47 | 0.37 | 0.56 | 0.53 | 0.33 | 0.88 | 0.23 |
+| B: 2025-11-18 to 2026-02 (53, 8) | Antlia 3 nm | 0.57 | 0.48 | 0.64 | 0.55 | 0.36 | 0.81 | 0.23 |
+| C: 2026-05 to 2026-07 (49, 7) | Antlia 3 nm | 0.67 | 0.62 | 0.78 | 0.61 | 0.50 | 1.12 | 0.30 |
 
-- The ATR585M is more sensitive than the ASI2600MM, much more so in red (R 0.4 to 0.6, SII 0.3 to 0.4) than in blue.
-- Within the narrow-filter set the factors drift up between B and C (broadband +17 %, narrowband +40 %). The save-path names show the camera offset changed from 150 to 375 around 2026-05-03; the logs do not record the gain, so the cause (offset, gain, season, filters ageing) is not established.
+- With the real widths, periods A and B agree for every narrowband line (Ha 0.33 / 0.36, OIII 0.88 / 0.81, SII 0.23 / 0.23): the camera correction does not change with the filter swap, only the width does. The Filters panel therefore needs the right width per filter set (3 nm for the Antlia, 7 nm for the ToupTek), and the factors above.
+- The ATR585M is more sensitive than the ASI2600MM, much more so in red (R 0.4 to 0.6, SII 0.2 to 0.3) than in blue.
+- Period C is higher than A and B (broadband +17 %, narrowband +30 to 40 %). The save-path names show the camera offset changed from 150 to 375 around 2026-05-03; the logs do not record the gain, so the cause (offset, gain, season, filters ageing) is not established.
 - The ATR585M is on two device names in the logs (ASCOM ToupTek and the native one); the numbers above merge them.
-
 ### R135 f/2.8 + AP26CC (one-shot colour)
 
 | Filter | Frames (nights) | Real / model |
