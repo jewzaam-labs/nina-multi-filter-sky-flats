@@ -1,8 +1,9 @@
-# CLAUDE.md - sky-flat-calculator
+# CLAUDE.md - nina-sky-flat-calculator
 
 NINA plugin "Sky Flat Planner": predicts per filter, from the Sun's elevation, when a sky-flat window opens and closes, and a sequencer instruction that takes the flats in the right order. Research and model: [docs/research.md](docs/research.md). Overview and install: [README.md](README.md).
 
 ## Layout
+- Upstream: https://github.com/jewzaam/nina-sky-flat-calculator (Apache-2.0, chosen by the owner). Work goes through the fork `thelenorith/nina-sky-flat-calculator` and PRs.
 - `src/SkyFlat.Core` (net8.0): `Model` (Patat 2006 zenith sky brightness, ASI2600MM QE/gain, photon budget, window search), `Filters` (type list + width -> passbands; name detection; no passband text entry), `Sun` (elevation, azimuth, next crossing), `Scheduler` (dusk/dawn order, wait/go/missed decision), `Pointing` (anti-solar alt/az above the horizon), `Planner` (formatted panel rows).
 - `src/SkyFlat.Plugin` (net8.0-windows, NINA.Plugin 3.2.0.9001): dockable "Sky Flat Planner" panel (Imaging tab) and the sequencer instruction `PlannedSkyFlats` (category "Sky Flat Planner"). It waits on Sun elevation, optionally slews once to the anti-solar point as soon as it runs (no wait; put a wait before it if needed), takes per-filter manual Sun-elevation overrides from the panel, and runs NINA's own `SkyFlat` per filter (closed-loop exposure and saving), seeded with the predicted exposure. Settings: one file per NINA profile, `%LOCALAPPDATA%\NINA\SkyFlatPlanner\settings-<profile id>.json` (the old `settings.json` seeds a profile once). Focal ratio, site and filters come from the NINA profile when set; a blank profile (this laptop) needs them in the panel.
 - `scripts/deploy.ps1`: builds and copies to `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. Close NINA first (locked DLLs).

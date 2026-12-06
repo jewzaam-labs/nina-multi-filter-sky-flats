@@ -1,4 +1,4 @@
-# sky-flat-calculator
+# nina-sky-flat-calculator
 
 NINA plugin that predicts, from the Sun's elevation, when each filter's sky-flat window opens and closes, and takes the flats in the right order.
 
@@ -39,4 +39,4 @@ The plugin reads and writes only its own settings files, writes no personal data
 
 ## License
 
-[MPL-2.0](LICENSE)
+[Apache-2.0](LICENSE)
