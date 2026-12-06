@@ -28,9 +28,9 @@ public partial class PlannedSkyFlats
     [JsonProperty] public double ProbeEveryDegrees { get; set; } = 0.5;
     /// <summary>... or after this many seconds; 0 turns it off.</summary>
     [JsonProperty] public double ProbeEverySeconds { get; set; }
-    /// <summary>The test runs while the Sun is between these altitudes (waits for it to enter, stops when it leaves).</summary>
-    [JsonProperty] public double ProbeSunHigh { get; set; } = 2;
-    [JsonProperty] public double ProbeSunLow { get; set; } = -8;
+    /// <summary>The test runs while the Sun is between these altitudes (waits for it to enter, stops when it leaves). Blank = the ticked filters' configured windows plus 1 degree each side.</summary>
+    [JsonProperty] public double? ProbeSunHigh { get; set; }
+    [JsonProperty] public double? ProbeSunLow { get; set; }
     [JsonProperty] public int ProbeRounds { get; set; } = 40;
     /// <summary>Multiply each tested filter's "Exposure x" by the measured real/model ratio when at least 3 probes were usable.</summary>
     [JsonProperty] public bool LearnFromTest { get; set; } = true;
@@ -47,22 +47,30 @@ public partial class PlannedSkyFlats
     {
         if (!(ProbeEveryDegrees >= 0 && ProbeEverySeconds >= 0 && (ProbeEveryDegrees > 0 || ProbeEverySeconds > 0)))
             throw new SequenceEntityFailedException("Planned Sky Flats test: set a cadence in degrees and/or seconds");
-        if (!(ProbeSunHigh > ProbeSunLow && ProbeSunHigh <= 10 && ProbeSunLow >= -20))
+        var windows = new List<Window>();
+        foreach (var f in chosen)
+        {
+            try { windows.Add(Filters.WindowFor(c.Rig, f, Filters.Bands(f), c.MinExposure, c.MaxExposure)); }
+            catch (FormatException) { }   // a bad manual window is reported by a run; the test just leaves that filter out of the default range
+        }
+        var auto = Probe.AutoRange(windows);
+        double high = ProbeSunHigh ?? auto.High, low = ProbeSunLow ?? auto.Low;
+        if (!(high > low && high <= 10 && low >= -20))
             throw new SequenceEntityFailedException("Planned Sky Flats test: the Sun range must be from a higher to a lower altitude, within -20 and +10 degrees");
         if (ProbeRounds < 1 || ProbeRounds > 500) throw new SequenceEntityFailedException("Planned Sky Flats test: rounds must be 1 to 500");
         if (SlewToPointing && !(PointingAltitude >= 0 && PointingAltitude <= 88)) throw new SequenceEntityFailedException("Planned Sky Flats test: pointing altitude must be 0-88 degrees");
 
         bool dusk = Scheduler.IsDusk(SkyClock.UtcNow, c.Lat, c.Lon);
-        Logger.Info($"SkyFlat test: {(dusk ? "dusk" : "dawn")}, filters {string.Join(",", chosen.Select(f => f.Name))}, Sun {ProbeSunHigh:0.0} to {ProbeSunLow:0.0}, every {ProbeEveryDegrees:0.##} deg / {ProbeEverySeconds:0} s, up to {ProbeRounds} rounds");
+        Logger.Info($"SkyFlat test: {(dusk ? "dusk" : "dawn")}, filters {string.Join(",", chosen.Select(f => f.Name))}, Sun {high:0.0} to {low:0.0} ({(ProbeSunHigh is null || ProbeSunLow is null ? "default from the ticked filters" : "set by hand")}), every {ProbeEveryDegrees:0.##} deg / {ProbeEverySeconds:0} s, up to {ProbeRounds} rounds");
 
         while (true) // wait for the Sun to enter the range
         {
             token.ThrowIfCancellationRequested();
             double e = Sun.Elevation(SkyClock.UtcNow, c.Lat, c.Lon);
-            var phase = Probe.PhaseOf(e, dusk, ProbeSunHigh, ProbeSunLow);
+            var phase = Probe.PhaseOf(e, dusk, high, low);
             if (phase == ProbePhase.Active) break;
             if (phase == ProbePhase.Finished) throw new SequenceEntityFailedException("Planned Sky Flats test: the Sun is already past the test range");
-            progress?.Report(new ApplicationStatus { Source = Name, Status = $"Test: waiting for the Sun to reach {(dusk ? ProbeSunHigh : ProbeSunLow):0.0}° (now {e:0.0}°)" });
+            progress?.Report(new ApplicationStatus { Source = Name, Status = $"Test: waiting for the Sun to reach {(dusk ? high : low):0.0}° (now {e:0.0}°)" });
             await Task.Delay(TimeSpan.FromSeconds(5), token);
         }
         if (SlewToPointing) await Slew(c, token);
@@ -77,7 +85,7 @@ public partial class PlannedSkyFlats
             {
                 token.ThrowIfCancellationRequested();
                 var now = SkyClock.UtcNow; double sun = Sun.Elevation(now, c.Lat, c.Lon);
-                if (Probe.PhaseOf(sun, dusk, ProbeSunHigh, ProbeSunLow) != ProbePhase.Active) break;
+                if (Probe.PhaseOf(sun, dusk, high, low) != ProbePhase.Active) break;
                 if (!double.IsNaN(lastSun) && !Probe.Due(ProbeEveryDegrees, ProbeEverySeconds, sun - lastSun, (now - lastTime).TotalSeconds))
                 {
                     progress?.Report(new ApplicationStatus { Source = Name, Status = $"Test: round {rounds} done, next when due (Sun {sun:0.0}°)" });

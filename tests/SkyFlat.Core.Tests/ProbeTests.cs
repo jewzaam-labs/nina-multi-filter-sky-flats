@@ -45,4 +45,16 @@ public class ProbeTests
         var failed = Probe.CsvLine(new DateTime(2026, 12, 7, 11, 5, 9, DateTimeKind.Utc), true, "L,x", -4, 0, 0, 2, 20, "no exposure found, cloud?");
         Assert.Equal(Probe.CsvHeader.Split(',').Length, failed.Split(',').Length);
     }
+
+    [Fact]
+    public void AutoRangeCoversTheTickedWindowsPlusAMargin()
+    {
+        var (high, low) = Probe.AutoRange(new[] { new Window(-2, -5, WindowKind.Ok), new Window(null, -1, WindowKind.Ok), new Window(null, null, WindowKind.TooDim) });
+        Assert.Equal(Model.MaxH + 1, high);   // an open end counts as the model's upper limit
+        Assert.Equal(-6, low);
+        var wide = Probe.AutoRange(new[] { new Window(null, null, WindowKind.Ok) }, 50);
+        Assert.Equal((10, -20), wide);        // clamped to what the sky model and the UI allow
+        Assert.Equal((2, -8), Probe.AutoRange(new[] { new Window(null, null, WindowKind.TooDim) }));
+        Assert.Equal((2, -8), Probe.AutoRange(Array.Empty<Window>()));
+    }
 }

@@ -4,7 +4,7 @@
 
 - Model calibrated against 252 real twilight flats (docs/validation.md): sky offset 0.75 mag, narrowband effective peak 0.6, shallow extension to +3 degrees above the horizon.
 - Per-filter "Exposure x" correction for other cameras (measured values for the ATR585M and AP26CC in docs/validation.md); ALPT is recognised as a dual-band filter.
-- Test mode in Planned Sky Flats: one flat per ticked filter on a Sun-altitude or time cadence through a chosen Sun range, results to a CSV, optional learning of the per-filter Exposure x.
+- Test mode in Planned Sky Flats: one flat per ticked filter on a Sun-altitude or time cadence through a Sun range that defaults to the ticked filters' windows plus 1 degree (overridable), results to a CSV, optional learning of the per-filter Exposure x.
 - Run-plan timing defaults fitted to 419 real filter blocks: change 15 s + focus 5 s, download 1.1 s (plan was 14 % short).
 - Filter names H, O and S are recognised as Ha, OIII and SII.
 

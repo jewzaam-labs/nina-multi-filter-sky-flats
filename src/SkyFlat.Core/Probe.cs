@@ -15,6 +15,18 @@ public static class Probe
         dusk ? (sun > high ? ProbePhase.Waiting : sun >= low ? ProbePhase.Active : ProbePhase.Finished)
              : (sun < low ? ProbePhase.Waiting : sun <= high ? ProbePhase.Active : ProbePhase.Finished);
 
+    /// <summary>
+    /// The default test range: the union of the ticked filters' configured windows (model or manual), widened by <paramref name="margin"/> degrees each side so the test also
+    /// samples just outside them. Filters with no usable window are ignored; with none left it falls back to +2 to -8 degrees.
+    /// </summary>
+    public static (double High, double Low) AutoRange(IEnumerable<Window> windows, double margin = 1.0)
+    {
+        var ok = windows.Where(w => w.Kind == WindowKind.Ok).ToList();
+        if (ok.Count == 0) return (2, -8);
+        double high = ok.Max(w => w.Open ?? Model.MaxH) + margin, low = ok.Min(w => w.Close ?? Model.MinH) - margin;
+        return (Math.Min(high, 10), Math.Max(low, -20));
+    }
+
     /// <summary>A round is due once the Sun moved the set number of degrees or the set seconds passed, whichever comes first (a zero turns that trigger off).</summary>
     public static bool Due(double everyDegrees, double everySeconds, double sunMovedDeg, double secondsSince) =>
         (everyDegrees > 0 && Math.Abs(sunMovedDeg) >= everyDegrees) || (everySeconds > 0 && secondsSince >= everySeconds);

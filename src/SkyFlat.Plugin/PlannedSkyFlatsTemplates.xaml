@@ -49,10 +49,10 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                             <TextBlock VerticalAlignment="Center" Text="While the Sun is between" />
-                            <TextBox MinWidth="36" Margin="5,0,0,0" Text="{Binding ProbeSunHigh}" TextAlignment="Right" />
+                            <TextBox MinWidth="36" Margin="5,0,0,0" Text="{Binding ProbeSunHigh, TargetNullValue=''}" TextAlignment="Right" />
                             <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Text="° and" />
-                            <TextBox MinWidth="36" Margin="5,0,0,0" Text="{Binding ProbeSunLow}" TextAlignment="Right" />
-                            <TextBlock Margin="4,0,12,0" VerticalAlignment="Center" Text="° (waits for it to get there)" />
+                            <TextBox MinWidth="36" Margin="5,0,0,0" Text="{Binding ProbeSunLow, TargetNullValue=''}" TextAlignment="Right" />
+                            <TextBlock Margin="4,0,12,0" VerticalAlignment="Center" Text="° (blank = the ticked filters' windows + 1°; waits for it to get there)" />
                             <TextBlock VerticalAlignment="Center" Text="Update Exposure x from the test" />
                             <CheckBox Margin="5,0,0,0" VerticalAlignment="Center" IsChecked="{Binding LearnFromTest}" />
                         </StackPanel>
