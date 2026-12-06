@@ -41,11 +41,13 @@ Model run with the real widths (7 nm in period A, 3 nm in B and C); the number i
 | Period (frames, nights) | Filters | L | R | G | B | Ha | OIII | SII |
 |---|---|---|---|---|---|---|---|---|
 | A: 2025-09 to 2025-11-02 (78, 11) | ToupTek 7 nm | 0.47 | 0.37 | 0.56 | 0.53 | 0.33 | 0.88 | 0.23 |
-| B: 2025-11-18 to 2026-02 (53, 8) | Antlia 3 nm | 0.57 | 0.48 | 0.64 | 0.55 | 0.36 | 0.81 | 0.23 |
-| C: 2026-05 to 2026-07 (49, 7) | Antlia 3 nm | 0.67 | 0.62 | 0.78 | 0.61 | 0.50 | 1.12 | 0.30 |
+| B1: 2025-11-18 to 11-28 (21, 3), before the baffle | Antlia 3 nm | 0.58 | 0.53 | 0.60 | 0.53 | 0.32 | 0.71 | 0.21 |
+| B2: 2025-12-31 to 2026-02 (32, 5), after the baffle | Antlia 3 nm | 0.55 | 0.43 | 0.69 | 0.56 | 0.36 | 0.82 | 0.23 |
+| C: 2026-05 to 2026-07 (49, 7), after the baffle | Antlia 3 nm | 0.67 | 0.62 | 0.78 | 0.61 | 0.50 | 1.12 | 0.30 |
 
 - With the real widths, periods A and B agree for every narrowband line (Ha 0.33 / 0.36, OIII 0.88 / 0.81, SII 0.23 / 0.23): the camera correction does not change with the filter swap, only the width does. The Filters panel therefore needs the right width per filter set (3 nm for the Antlia, 7 nm for the ToupTek), and the factors above.
 - The ATR585M is more sensitive than the ASI2600MM, much more so in red (R 0.4 to 0.6, SII 0.2 to 0.3) than in blue.
+- **Baffle** (added about 2025-12-10 against reflections, dated from the user's 3D-model file timestamps): the data has no nights between 2025-11-28 and 2025-12-31, so B1 and B2 straddle it. They differ by at most 10 to 20 % with mixed signs (R 0.53 to 0.43, OIII 0.71 to 0.82, L 0.58 to 0.55), inside the night-to-night scatter, and B1 is only 3 nights. So the baffle has no visible effect on the flat exposure; it would show in flat uniformity, which these logs do not measure. It also does not explain period C.
 - Period C is higher than A and B (broadband +17 %, narrowband +30 to 40 %). The save-path names show the camera offset changed from 150 to 375 around 2026-05-03; the logs do not record the gain, so the cause (offset, gain, season, filters ageing) is not established.
 - The ATR585M is on two device names in the logs (ASCOM ToupTek and the native one); the numbers above merge them.
 ### R135 f/2.8 + AP26CC (one-shot colour)
