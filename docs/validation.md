@@ -27,3 +27,26 @@ C8 EdgeHD at f/10, ASI2600MM, Baader filters, gain 100, no dither.
 The filters are named with single letters (L, B, G, R, O, H, S), so name detection accepts them. The dawn order the planner produces matches this sequence (Ha and SII are a tie). An earlier note here claimed every filter in the L, B, G, R group starts at -4 degrees; the logs show R actually runs near -2.9 degrees because the wait happens once before L, so that check was replaced by the measured-exposure test above.
 
 `KnownGoodSequenceTests` encodes the order and the measured exposures. Do not loosen it: a failure means the model drifted.
+
+## 3. Other cameras (same logs, 2026-12-06)
+
+Same method as section 1, but the model is the ASI2600MM-calibrated one, so a number below is "real exposure divided by the model exposure": **the value to enter as that filter's "Exposure x" on that rig**. 1.0 means the model is right.
+
+| Rig | Filter | Frames (nights) | Real / model |
+|---|---|---|---|
+| SQA55 f/5.3 + ATR585M (mono, 2.9 um) | L | 25 | 0.55 |
+| | R | 27 | 0.42 |
+| | G | 26 | 0.60 |
+| | B | 25 | 0.55 |
+| | H (Ha, 3.5 nm assumed) | 25 | 0.37 |
+| | O (OIII, 4 nm assumed) | 27 | 0.94 |
+| | S (SII, 4 nm assumed) | 25 | 0.28 |
+| R135 f/2.8 + AP26CC (OSC) | UVIR (as luminance) | 32 | 3.9 |
+| | ALPT (dual band, 5 nm assumed) | 32 | 2.4 (1.5 if it is 3 nm) |
+
+- **ATR585M** (180 frames over 26 nights, Sun -5 to 0 degrees, the camera appears under two device names in the logs): stable across Sun altitude (broadband 0.55 at -5..-2, narrowband 0.42 at -1..0) and across nights (per-night median 0.38 / 0.54 / 0.82, min / median / max). It is simply more sensitive than the ASI2600MM at the logged gain, and much more so in red (R 0.42, SII 0.28, Ha 0.37) than in blue/green, which a QE table for the IMX585 would explain. The logs do not record this camera's gain, so the factors hold for whatever gain it was run at. The narrowband widths of this rig's filters are not in the logs either.
+- **AP26CC** (one-shot colour): exposures were 3.9x (UVIR) and 2.4x (ALP-T, 5 nm assumed) the mono-camera model: the Bayer matrix passes only part of the light to the mean the histogram is measured on, and the R135 is a fast lens. Too few frames on the SQA55 to separate camera from optics (UVIR 4.6x, ALP-T 3.3x on 2 and 3 frames). The ALP-T ratio rises from 2.3 at -3 degrees to 3.5 at -1 degrees, so its Sun-altitude slope is steeper than the model's.
+- **Canon DSLRs** (XSi, SL2): no twilight sky-flat frames in the logs (only Flat Wizard sessions), so there is nothing to calibrate from.
+- **ASI2600MM on the SQA55**: 7 frames on one night, too few.
+
+Conclusion: a QE table plus a gain formula cannot reproduce these cameras (up to 4x off, spectral shape different, gain not logged). The model keeps the ASI2600MM physics and takes a measured per-filter factor; the Exposure x column holds it. The better long-term fix is to learn the factor from the user's own flats (from the NINA logs, or from the first closed-loop result of a run) instead of typing it.

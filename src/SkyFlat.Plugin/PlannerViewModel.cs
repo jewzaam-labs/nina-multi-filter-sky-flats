@@ -39,6 +39,8 @@ public class FilterRow : INotifyPropertyChanged
     public bool InPlan { get; set; } = true;
     /// <summary>Manual Sun elevation (deg) where this filter's window opens / closes; blank uses the sky model.</summary>
     public double? OpenElevation { get; set; }
+    /// <summary>Measured real/model exposure ratio for this filter on this rig; 1 = the model as is.</summary>
+    public double ExposureFactor { get; set; } = 1;
     public double? CloseElevation { get; set; }
     public FilterKind Kind
     {
@@ -47,12 +49,16 @@ public class FilterRow : INotifyPropertyChanged
     }
     [JsonIgnore] public bool HasWidth => Filters.IsNarrowband(kind);
     public event PropertyChangedEventHandler PropertyChanged;
-    public FilterDef ToDef() => new(Name ?? "", Kind, WidthNm, OpenElevation, CloseElevation);
+    public FilterDef ToDef() => new(Name ?? "", Kind, WidthNm, OpenElevation, CloseElevation, ExposureFactor);
 }
 
 /// <summary>Everything the user can set; persisted as JSON next to NINA's other per-user data.</summary>
 public class PlannerSettings
 {
+    /// <summary>Settings schema version. 1 (or missing) = saved before the sky model was calibrated, when the sky offset default was 0.</summary>
+    public int Version { get; set; } = CurrentVersion;
+    public const int CurrentVersion = 2;
+
     public double FocalRatio { get; set; }
     public double PixelUm { get; set; } = 3.76;
     public double Throughput { get; set; } = 0.75;
@@ -161,13 +167,32 @@ public class PlannerViewModel : INotifyPropertyChanged
     PlannerSettings Load()
     {
         string path = File.Exists(SettingsPath) ? SettingsPath : LegacyPath;
-        try { if (File.Exists(path)) return JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(path), Json) ?? new(); }
+        try
+        {
+            if (File.Exists(path))
+            {
+                var loaded = JsonSerializer.Deserialize<PlannerSettings>(File.ReadAllText(path), Json) ?? new();
+                return Migrate(loaded, File.ReadAllText(path));
+            }
+        }
         catch (Exception e)
         {
             Logger.Error("SkyFlat: could not read settings, using defaults (old file kept as .bad)", e);
             try { File.Move(path, path + ".bad", true); } catch (Exception e2) { Logger.Error("SkyFlat: could not set the unreadable settings file aside", e2); }
         }
         return new();
+    }
+
+    /// <summary>Files written before the calibration carry the old sky offset default of 0; give them the calibrated one (a value the user set deliberately stays).</summary>
+    public static PlannerSettings Migrate(PlannerSettings loaded, string json)
+    {
+        bool hasVersion = json.Contains("\"Version\"");
+        if (!hasVersion)
+        {
+            if (loaded.SkyOffsetMag == 0) loaded.SkyOffsetMag = Model.CalibratedSkyOffsetMag;
+            loaded.Version = PlannerSettings.CurrentVersion;
+        }
+        return loaded;
     }
 
     /// <summary>Switches to the settings of the active NINA profile when it changed.</summary>

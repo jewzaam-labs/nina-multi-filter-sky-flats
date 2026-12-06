@@ -152,4 +152,16 @@ public class FlatRunTests
         var (steps, _) = Scheduler.Order(rig, 1, 2, new[] { new FilterDef("SII", FilterKind.SII, 3, 0, -1) }, true);
         Assert.Single(steps);
     }
+
+    [Fact]
+    public void ExposureFactorScalesTheExposureAndIsValidated()
+    {
+        var rig = new Rig(10, 3.76, 0.75, 100, 0.5, 0, 999);
+        var plain = new FilterDef("R", FilterKind.Red);
+        var slow = plain with { ExposureFactor = 2 };
+        Assert.Equal(2 * Model.Exposure(rig, Filters.Bands(plain), -3), Model.Exposure(rig, Filters.Bands(slow), -3), 6);
+        Assert.Throws<FormatException>(() => Filters.Bands(plain with { ExposureFactor = 0 }));
+        Assert.Throws<FormatException>(() => Filters.Bands(plain with { ExposureFactor = double.NaN }));
+        Assert.Equal(FilterKind.HaOIII, Filters.Detect("ALPT").Kind);
+    }
 }

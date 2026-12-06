@@ -70,6 +70,8 @@
                                 <TextBox Width="42" Margin="0,0,6,0" Text="{Binding OpenElevation, TargetNullValue=''}" AutomationProperties.Name="Open elevation" />
                                 <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Optional: Sun elevation where it closes (the lower Sun). Blank = from the sky model." />
                                 <TextBox Width="42" Margin="0,0,8,0" Text="{Binding CloseElevation, TargetNullValue=''}" AutomationProperties.Name="Close elevation" />
+                                <TextBlock Text="Exposure x" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Correction for this filter on this rig: measured exposure divided by the model exposure. 1 = the model as is (calibrated on an ASI2600MM). See docs/validation.md for measured values for other cameras." />
+                                <TextBox Width="42" Margin="0,0,8,0" Text="{Binding ExposureFactor}" AutomationProperties.Name="Exposure factor" />
                                 <Button Content="Remove" Padding="6,0" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                             </StackPanel>
                         </DataTemplate>

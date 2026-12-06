@@ -9,7 +9,8 @@ public enum FilterKind { Unset, Luminance, Red, Green, Blue, Ha, OIII, SII, HaOI
 /// <summary>What the user picks for a filter: a type from a list, plus a width in nm for narrowband. No passband text, no lookup.</summary>
 /// <param name="OpenElevation">Optional manual Sun elevation where the window opens (the higher Sun); blank = from the sky model.</param>
 /// <param name="CloseElevation">Optional manual Sun elevation where the window closes (the lower Sun); blank = from the sky model.</param>
-public record FilterDef(string Name, FilterKind Kind, double WidthNm = 5, double? OpenElevation = null, double? CloseElevation = null);
+/// <param name="ExposureFactor">Measured real/model exposure ratio for this filter on this rig (1 = trust the model). A camera with other QE or gain, an OSC sensor or an unusual optic shows up here.</param>
+public record FilterDef(string Name, FilterKind Kind, double WidthNm = 5, double? OpenElevation = null, double? CloseElevation = null, double ExposureFactor = 1);
 
 public static class Filters
 {
@@ -57,6 +58,12 @@ public static class Filters
     {
         double w = f.WidthNm;
         if (IsNarrowband(f.Kind) && !(w > 0 && w <= 100)) throw new FormatException($"'{f.Name}': choose a width");
+        if (!(f.ExposureFactor >= 0.05 && f.ExposureFactor <= 20)) throw new FormatException($"'{f.Name}': exposure factor must be between 0.05 and 20");
+        return BaseBands(f, w).Select(b => b with { Peak = b.Peak / f.ExposureFactor }).ToList();
+    }
+
+    static List<Passband> BaseBands(FilterDef f, double w)
+    {
         return f.Kind switch
         {
             FilterKind.Luminance => new() { new(552.5, 265, 0.95) },
@@ -85,7 +92,8 @@ public static class Filters
             "r" or "red" => FilterKind.Red,
             "g" or "green" => FilterKind.Green,
             "b" or "blue" => FilterKind.Blue,
-            "ha" or "halpha" or "h" => FilterKind.Ha,   // the single letters are how this user's NINA wheels name them (logs, 2024-2026)
+            "ha" or "halpha" or "h" => FilterKind.Ha,
+            "alpt" or "alp" => FilterKind.HaOIII,   // Antlia ALP-T dual band, as named on this user's one-shot-colour wheel   // the single letters are how this user's NINA wheels name them (logs, 2024-2026)
             "oiii" or "o3" or "o" => FilterKind.OIII,
             "sii" or "s2" or "s" => FilterKind.SII,
             "haoiii" or "hao3" or "halphaoiii" or "ho" => FilterKind.HaOIII,
