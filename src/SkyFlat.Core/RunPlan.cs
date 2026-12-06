@@ -5,7 +5,8 @@ using System.Text;
 namespace SkyFlat.Core;
 
 /// <summary>Overheads that eat into a filter's window. All explicit settings; the "measure filter change" instruction can fill FilterChangeSeconds from the real wheel.</summary>
-public record PlanTiming(double FilterChangeSeconds = 10, double FocusSeconds = 5, double DownloadSeconds = 1, int TrialFrames = 2,
+/// <remarks>Defaults fitted to 419 real filter blocks from the user's NINA logs (docs/validation.md section 5): everything around the flats of one filter (filter change, focus, NINA's own processing) takes about 20 s, a frame takes its exposure plus 1.1 s, and the exposure search costs about two extra frames.</remarks>
+public record PlanTiming(double FilterChangeSeconds = 15, double FocusSeconds = 5, double DownloadSeconds = 1.1, int TrialFrames = 2,
                          IReadOnlyDictionary<string, double>? Transitions = null)
 {
     public static string Key(string from, string to) => from + ">" + to;

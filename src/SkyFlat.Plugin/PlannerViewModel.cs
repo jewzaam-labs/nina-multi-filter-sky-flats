@@ -55,9 +55,9 @@ public class FilterRow : INotifyPropertyChanged
 /// <summary>Everything the user can set; persisted as JSON next to NINA's other per-user data.</summary>
 public class PlannerSettings
 {
-    /// <summary>Settings schema version. 1 (or missing) = saved before the sky model was calibrated, when the sky offset default was 0.</summary>
+    /// <summary>Settings schema version. 1 (or missing) = saved before the sky model was calibrated (sky offset default 0); 2 = before the run-plan timing defaults were fitted to real logs (change 10 s, download 1 s).</summary>
     public int Version { get; set; } = CurrentVersion;
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public double FocalRatio { get; set; }
     public double PixelUm { get; set; } = 3.76;
@@ -68,9 +68,9 @@ public class PlannerSettings
     public double MaxExposure { get; set; } = 10;
     public double SkyOffsetMag { get; set; } = Model.CalibratedSkyOffsetMag;
     public double FlatsPerFilter { get; set; } = 15;
-    public double FilterChangeSeconds { get; set; } = 10;
+    public double FilterChangeSeconds { get; set; } = 15;
     public double FocusSeconds { get; set; } = 5;
-    public double DownloadSeconds { get; set; } = 1;
+    public double DownloadSeconds { get; set; } = 1.1;
     public double TrialFrames { get; set; } = 2;
     /// <summary>Measured filter change seconds per ordered pair, key "from>to".</summary>
     public Dictionary<string, double> Transitions { get; set; } = new();
@@ -187,9 +187,12 @@ public class PlannerViewModel : INotifyPropertyChanged
     public static PlannerSettings Migrate(PlannerSettings loaded, string json)
     {
         bool hasVersion = json.Contains("\"Version\"");
-        if (!hasVersion)
+        if (!hasVersion && loaded.SkyOffsetMag == 0) loaded.SkyOffsetMag = Model.CalibratedSkyOffsetMag;
+        if (loaded.Version < 3 || !hasVersion)
         {
-            if (loaded.SkyOffsetMag == 0) loaded.SkyOffsetMag = Model.CalibratedSkyOffsetMag;
+            // Old timing defaults become the fitted ones; values the user changed stay.
+            if (loaded.FilterChangeSeconds == 10) loaded.FilterChangeSeconds = 15;
+            if (loaded.DownloadSeconds == 1) loaded.DownloadSeconds = 1.1;
             loaded.Version = PlannerSettings.CurrentVersion;
         }
         return loaded;

@@ -78,3 +78,19 @@ The user asked whether cloudy mornings explain the nights that read high. Signal
 - PHD2 star-loss counts are not purely cloud: 2024-09-10 has 319 losses with 3 % ERA5 cloud and a normal ratio (1.08).
 
 Effect on the calibration: dropping the star-loss and cloudy mornings would raise the calibrated sky offset by about 0.05 mag (exposures about 5 % longer): negligible, so the shipped defaults stay. Per-night data: `cloud-nights.csv` (sent to the user; not in the repo).
+
+## 5. Run-plan timings against real runs (2026-12-06)
+
+What the plan predicts besides exposures is how long a run takes: per filter a fixed overhead (filter change, focus offset, NINA's own work), the exposure search, then the flats at exposure plus a per-frame overhead. Compared with 419 real filter blocks from the logs (72 mornings, both machines; a block = NINA's "Determining Sky Flat Exposure Time" to the last saved flat of that filter; gaps over 60 s are the user's own Sun-altitude waits and are excluded).
+
+| Quantity | Real (median, p10 to p90) | Plugin assumed |
+|---|---|---|
+| Time per frame beyond its exposure | 1.1 s (0.5 to 2.3); 1.4 s on the C8 EdgeHD rig | download 1.0 s |
+| Trial exposures while finding the exposure | median 1, mean 1.8 (1 to 3) | 2 |
+| Determination, start to first flat saved | 24 s (18 to 35); 29 s on the C8 EdgeHD rig | about 3 frames |
+| Gap between one filter's last flat and the next determination | 3 to 4 s (the change happens inside the determination) | 10 s change + 5 s focus |
+| Everything per filter that is not a frame | 18 s ATR585M rig, 24 s C8 EdgeHD rig (median over 262 blocks) | 15 s |
+
+Run time of consecutive filters (81 runs of 3 to 8 filters, median 5.2 min, p10 to p90 3.1 to 7.7 min): real run time divided by the plugin's prediction was **1.14** (p10 to p90 0.95 to 1.29) with the old defaults, so the plan was about 14 % short. Refitted defaults (filter change 15 s + focus 5 s, download 1.1 s, 2 trial frames) give **1.04** (0.87 to 1.20); per block 1.06 (0.85 to 1.33). Those are now the defaults; saved settings with the old defaults are migrated, values the user changed are kept. The per-filter fixed overhead is a bit higher on the C8 EdgeHD rig (24 s) than on the ATR585M rig (18 s): the Measure button can capture the real filter change, but the extra is NINA's own work around each filter, which the logs show for both rigs.
+
+Window clock times depend on the Sun altitude: the computed Sun altitude matches NINA's own to about 0.1 degrees (section 1), about 30 seconds of clock time. The exposure each filter needs at a given Sun altitude is within about 20 to 40 % (sections 1 and 3).
