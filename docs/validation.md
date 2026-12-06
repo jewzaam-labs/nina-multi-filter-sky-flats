@@ -30,7 +30,7 @@ The filters are named with single letters (L, B, G, R, O, H, S), so name detecti
 
 ## 3. Other cameras (same logs, 2026-12-06)
 
-Same method as section 1, but the model is the ASI2600MM-calibrated one, so a number below is "real exposure divided by the model exposure": **the value to enter as that filter's "Exposure x" on that rig**. 1.0 means the model is right.
+Same method as section 1 (only frames from the twilight Sky Flat routine, Sun -8 to +8 degrees), but the model is the ASI2600MM-calibrated one, so a number below is "real exposure divided by the model exposure": **the value to enter as that filter's "Exposure x" on that rig**. 1.0 means the model is right.
 
 ### SQA55 f/5.3 + ATR585M (mono, 2.9 um): three periods, two narrowband filter sets
 
@@ -48,6 +48,7 @@ Model run with the real widths (7 nm in period A, 3 nm in B and C); the number i
 - With the real widths, periods A and B agree for every narrowband line (Ha 0.33 / 0.36, OIII 0.88 / 0.81, SII 0.23 / 0.23): the camera correction does not change with the filter swap, only the width does. The Filters panel therefore needs the right width per filter set (3 nm for the Antlia, 7 nm for the ToupTek), and the factors above.
 - The ATR585M is more sensitive than the ASI2600MM, much more so in red (R 0.4 to 0.6, SII 0.2 to 0.3) than in blue.
 - **Baffle** (added about 2025-12-10 against reflections, dated from the user's 3D-model file timestamps): the data has no nights between 2025-11-28 and 2025-12-31, so B1 and B2 straddle it. They differ by at most 10 to 20 % with mixed signs (R 0.53 to 0.43, OIII 0.71 to 0.82, L 0.58 to 0.55), inside the night-to-night scatter, and B1 is only 3 nights. So the baffle has no visible effect on the flat exposure; it would show in flat uniformity, which these logs do not measure. It also does not explain period C.
+- **Period C are real twilight sky flats, not a synthetic source.** Every frame comes from NINA's twilight "Determining Sky Flat Exposure Time" routine (548 of the 549 events in the Sun -8 to +8 range; the one other, an ATR585M frame from the "Dynamic Exposure" routine, is dropped). Each night in C was taken between about 05:35 and 06:15 local time and the clock time moves with the season (06:40-07:10 in February, 05:35-06:15 in June and July) while the Sun altitude range stays the same (-4.7 to -0.1 degrees), which is what a sequence that waits on Sun altitude produces. On 2026-05-18 the R exposure reached the 10 s cap, and exposures vary night to night, which a lamp would not do. The only clearly artificial sessions in the logs are midday Flat Wizard runs (2026-02-21 at Sun +43 degrees and 2026-03-15 at +51 degrees, exposures unrelated to Sun altitude); they are outside the analysed Sun range.
 - Period C is higher than A and B (broadband +17 %, narrowband +30 to 40 %). The save-path names show the camera offset changed from 150 to 375 around 2026-05-03; the logs do not record the gain, so the cause (offset, gain, season, filters ageing) is not established.
 - The ATR585M is on two device names in the logs (ASCOM ToupTek and the native one); the numbers above merge them.
 ### R135 f/2.8 + AP26CC (one-shot colour)
