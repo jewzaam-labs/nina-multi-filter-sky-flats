@@ -6,3 +6,4 @@ shots/
 .tmp-review/
 .tmp-standards/
 Findings-*
+coverage.json

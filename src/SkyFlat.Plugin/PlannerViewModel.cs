@@ -135,7 +135,7 @@ public class PlannerViewModel : INotifyPropertyChanged
     public IFilterWheelMediator Wheel { get; set; }
 
     /// <summary>Stops the refresh timer (plugin unload).</summary>
-    public void Stop() { timer?.Stop(); timer = null; profile.ProfileChanged -= OnProfileChanged; }
+    public void Stop() { if (timer != null) { timer.Stop(); timer.Tick -= OnTick; } timer = null; profile.ProfileChanged -= OnProfileChanged; }
 
     void OnProfileChanged(object sender, EventArgs e) => _ = System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => Refresh());
 
@@ -154,12 +154,14 @@ public class PlannerViewModel : INotifyPropertyChanged
     System.Windows.Threading.DispatcherTimer timer;
 
     /// <summary>Keeps "Now" and "Sun now" current; created on first use because the WPF Application may not exist yet in the constructor.</summary>
+    void OnTick(object sender, EventArgs e) => Refresh(false);
+
     void EnsureTimer()
     {
         var d = System.Windows.Application.Current?.Dispatcher;
         if (timer != null || d == null) return;
         timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, d) { Interval = TimeSpan.FromMinutes(1) };
-        timer.Tick += (_, _) => Refresh(false);
+        timer.Tick += OnTick;
         timer.Start();
     }
 

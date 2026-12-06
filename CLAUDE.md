@@ -1,6 +1,6 @@
 # CLAUDE.md - nina-sky-flat-calculator
 
-NINA plugin "Sky Flat Planner": predicts per filter, from the Sun's elevation, when a sky-flat window opens and closes, and a sequencer instruction that takes the flats in the right order. Research and model: [docs/research.md](docs/research.md). Overview and install: [README.md](README.md).
+NINA plugin "Sky Flat Planner": predicts per filter, from the Sun's elevation, when a sky-flat window opens and closes, and a sequencer instruction that takes the flats in the right order. Research and model: [docs/research.md](docs/research.md). Overview and install: [README.md](README.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 - Upstream: https://github.com/jewzaam/nina-sky-flat-calculator (Apache-2.0, chosen by the owner). Work goes through the fork `thelenorith/nina-sky-flat-calculator` and PRs.
@@ -22,8 +22,9 @@ The panel's "Measure filter change time" button times real filter changes (needs
 - Tests target net10.0, not net8.0: this machine only has the .NET 10 runtime. Core stays net8.0.
 - Settings are per-profile JSON files, not `PluginOptionsAccessor`; there is no Options page.
 - The view model is a static bridge (`SkyFlatPlugin.GetModel`) because the manifest, dockable and sequence item live in separate MEF containers.
-- No Moq/FluentAssertions/coverage gate yet; plugin-side code (Clone, Execute, view model) has no unit tests because it needs NINA assemblies.
-- `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes` then `scripts/check.ps1` (build + tests). `make help` needs grep/sed from Git for Windows on PATH.
+- No Moq/FluentAssertions; plugin-side code (Clone, Execute, view model) has no unit tests because it needs NINA assemblies, so the coverage gate (90% lines) covers `SkyFlat.Core` only.
+- Not adopted from the standards: CommunityToolkit.Mvvm view models, `Initialize()`-time model creation (the dockable and the instruction need the model before it), the NINA release pipeline (plugin is unpublished).
+- `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes`, the document reachability check, then `scripts/check.ps1` (build + tests with a 90% Core line-coverage gate). `make help` needs grep/sed from Git for Windows on PATH.
 
 ## Compatibility surfaces
 Changing these breaks users: the settings file schema and location, the `PlannedSkyFlats` class name and its serialized properties (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.

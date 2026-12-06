@@ -1,5 +1,7 @@
 # nina-sky-flat-calculator
 
+[![test](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml)
+
 NINA plugin that predicts, from the Sun's elevation, when each filter's sky-flat window opens and closes, and takes the flats in the right order.
 
 ## Documentation
@@ -31,7 +33,7 @@ Settings are saved per NINA profile under `%LOCALAPPDATA%\NINA\SkyFlatPlanner\`.
 
 ## Development
 
-`make check` checks formatting, builds the plugin and runs the unit tests (`scripts/check.ps1` does the build and tests step on its own). `dotnet format SkyFlat.sln` applies formatting.
+`make check` checks formatting and document reachability, builds the plugin, runs the unit tests and enforces 90% line coverage on `SkyFlat.Core` (`scripts/check.ps1` does the build and tests step on its own). The sky model, scheduler and planner live in `SkyFlat.Core` with no NINA dependency so they are unit tested; `SkyFlat.Plugin` holds only NINA glue. `dotnet format SkyFlat.sln` applies formatting.
 
 ## Security
 
