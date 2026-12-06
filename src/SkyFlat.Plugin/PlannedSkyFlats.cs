@@ -43,7 +43,7 @@ public class FilterChoice : INotifyPropertyChanged
 [ExportMetadata("Category", "Sky Flat Planner")]
 [Export(typeof(ISequenceItem))]
 [JsonObject(MemberSerialization.OptIn)]
-public class PlannedSkyFlats : SequenceItem
+public partial class PlannedSkyFlats : SequenceItem
 {
     readonly IProfileService profile;
     readonly ICameraMediator camera;
@@ -74,6 +74,7 @@ public class PlannedSkyFlats : SequenceItem
         CopyMetaData(c);
         FlatsPerFilter = c.FlatsPerFilter; SlewToPointing = c.SlewToPointing; PointingAltitude = c.PointingAltitude;
         SelectedFilters = new List<string>(c.SelectedFilters);
+        CopyTestSettings(c);
     }
 
     [JsonProperty] public int FlatsPerFilter { get; set; } = 15;
@@ -124,14 +125,16 @@ public class PlannedSkyFlats : SequenceItem
         if (FlatsPerFilter < 1) throw new SequenceEntityFailedException("Planned Sky Flats: flats per filter must be at least 1");
         if (SlewToPointing && !(PointingAltitude >= 0 && PointingAltitude <= 88)) throw new SequenceEntityFailedException("Planned Sky Flats: pointing altitude must be 0-88 degrees");
 
+        var wheel = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.Select(f => f.Name).ToList();
+        var notInWheel = chosen.Select(f => f.Name).Where(n => !wheel.Contains(n)).ToList();
+        if (notInWheel.Count > 0) throw new SequenceEntityFailedException("Planned Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", notInWheel) + " (names must match exactly)");
+        if (TestMode) { await ExecuteTest(c, model, chosen, progress, token); return; }
+
         bool descending = Scheduler.IsDusk(SkyClock.UtcNow, c.Lat, c.Lon);
         var (steps, skipped) = Scheduler.Order(c.Rig, c.MinExposure, c.MaxExposure, chosen, descending);
         foreach (var s in skipped) { Logger.Warning("SkyFlat: skipped " + s); Notification.ShowWarning("Sky flats skipped: " + s); }
         Logger.Info($"SkyFlat: {(descending ? "dusk" : "dawn")} run, order: " + string.Join(", ", steps.Select(s => $"{s.Filter.Name} (Sun {s.StartElevation:0.0}° to {s.EndElevation:0.0}°)")));
 
-        var wheel = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters.Select(f => f.Name).ToList();
-        var notInWheel = steps.Select(s => s.Filter.Name).Where(n => !wheel.Contains(n)).ToList();
-        if (notInWheel.Count > 0) throw new SequenceEntityFailedException("Planned Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", notInWheel) + " (names must match exactly)");
         if (steps.Count == 0) throw new SequenceEntityFailedException("Planned Sky Flats: no chosen filter has a usable window (see the log for the reasons)");
         int done = 0;
         if (SlewToPointing) await Slew(c, token); // once, right now; add a wait before this instruction if the Sun should be lower first

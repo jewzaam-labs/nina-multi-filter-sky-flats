@@ -12,6 +12,8 @@ NINA plugin "Sky Flat Planner": predicts per filter, from the Sun's elevation, w
 ## Verified 2026-12-02 in NINA 3.2.0.9001
 Plugin loads; panel with type/width dropdowns; instruction appears in the Advanced Sequencer, ticks persist, run logs the Sun-elevation order (Ha, OIII, L at dusk) and fails fast when a filter is not in the NINA wheel list. NOT run: the slew, the wait loop against a live Sun, and NINA's SkyFlat child with a camera (NINA 3.2 has a simulator camera but no simulator filter wheel; the profile here has no filters).
 
+Test mode (`PlannedSkyFlatsTest.cs`, logic in Core `Probe`): UI verified in NINA, preflight verified; the probe loop, the SkyFlat child with a camera and the learning step were NOT run (no hardware).
+
 The panel's "Measure filter change time" button times real filter changes (needs the wheel connected; untested without one).
 
 ## Deviations from the standards (deliberate)
