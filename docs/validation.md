@@ -66,3 +66,15 @@ Exposures were 3.9x (UVIR) and 2.4x (ALP-T) the mono model: the Bayer matrix pas
 - **ASI2600MM on the SQA55**: 7 frames on one night.
 
 Conclusion: a QE table plus a gain formula cannot reproduce these cameras (up to 4x off, different spectral shape, gain not logged), and equipment changes (here, a filter swap) show up as step changes. The model keeps the ASI2600MM physics and takes a measured per-filter factor (the "Exposure x" column). The better long-term fix is to learn the factor from the user's own flats, per filter and with a date or equipment-change check, instead of typing it.
+
+## 4. Clouds and sky conditions (2026-12-06)
+
+The user asked whether cloudy mornings explain the nights that read high. Signals per flat morning (73 mornings, both machines, 2024-2026): hourly cloud cover from the Open-Meteo historical archive for the site rounded to 0.1 degrees (ERA5 reanalysis, coarse: it misses thin cirrus), PHD2 "Lock position lost" events in the 3 hours before the flats (thick cloud, but also guiding trouble), and the star count trend inside the final target block only (never across a recentre or slew, because a new target is a different star field). Night ratio = median of that night's real/model values, each divided by the median of its camera, filter and filter-set group, so 1.0 is a typical night.
+
+- **Clouds do not make the flats dim; if anything they make them brighter.** Mornings with many PHD2 star losses (30 or more in 3 h) have a median night ratio of about 0.93, clear mornings 1.04 (clear: ERA5 cloud 20 % or less; 65 mornings, quartiles 0.93 to 1.14). Spearman rank correlation of night ratio with PHD2 losses is -0.35 and with ERA5 cloud cover -0.18 (more cloud, shorter exposure): cloud-lit twilight sky is brighter, not darker. So cloudy flats move the exposure by 10 % or so in the other direction, well inside the model's accuracy; they matter for uniformity, which these logs do not measure.
+- **The star-count trend is not usable.** It is positive on almost every night (Spearman 0.17), because the final block ends in dawn brightening and a changing altitude, which is not cloud. Not used.
+- **The high mornings were clear.** 2026-05-18 reads 1.39 on the ASI2600MM and 1.34 on the ATR585M (R hit the 10 s cap) with 0 % ERA5 cloud and normal guiding (4 and 8 losses); 2024-10-17 reads 1.28 on a clear night too. Two cameras agreeing means the sky was dimmer, with something the cloud proxies do not see: thin cirrus, haze, smoke or pollen (May in North Carolina is pollen season) are candidates, none verified.
+- Night-to-night spread is small: clear mornings sit within about 10 % either way (quartiles), with a few outliers either way (0.28 to 1.48).
+- PHD2 star-loss counts are not purely cloud: 2024-09-10 has 319 losses with 3 % ERA5 cloud and a normal ratio (1.08).
+
+Effect on the calibration: dropping the star-loss and cloudy mornings would raise the calibrated sky offset by about 0.05 mag (exposures about 5 % longer): negligible, so the shipped defaults stay. Per-night data: `cloud-nights.csv` (sent to the user; not in the repo).
