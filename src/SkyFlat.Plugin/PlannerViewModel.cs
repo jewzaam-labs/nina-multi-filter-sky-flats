@@ -217,6 +217,7 @@ public class PlannerViewModel : INotifyPropertyChanged
     public void Register(PlannedSkyFlats p) { lock (instructions) instructions.Add(new(p)); }
 
     string lastSaved;
+    bool saveFailing;
 
     /// <summary>Writes settings only when they changed (called every minute by the timer, so edits persist without a Recalculate).</summary>
     void Save()
@@ -309,8 +310,17 @@ public class PlannerViewModel : INotifyPropertyChanged
 
     public void Refresh(bool log = true)
     {
-        try { SyncProfile(); Save(); }
-        catch (Exception e) { if (log) Logger.Error("SkyFlat: could not save settings", e); }
+        try
+        {
+            SyncProfile(); Save();
+            if (saveFailing) { saveFailing = false; Logger.Info("SkyFlat: saving settings works again"); }
+        }
+        catch (Exception e)
+        {
+            // The timer calls this every minute: log the first failure of a streak, and every failure the user triggered, so a persistent failure is never silent and never floods.
+            if (log || !saveFailing) Logger.Error("SkyFlat: could not save settings", e);
+            saveFailing = true;
+        }
         EnsureTimer();
         try
         {
