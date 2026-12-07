@@ -19,7 +19,11 @@ NINA plugin that predicts, from the Sun's elevation, when each filter's sky-flat
 
 ## Installation
 
-Close NINA, then run `powershell -File scripts/deploy.ps1`. It builds the plugin and copies it to `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. Requires NINA 3.2.0.9001 or newer and the .NET SDK.
+Requires NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. From a clone, close NINA and run `make install` (`make uninstall` removes it).
+
+## Releasing
+
+Bump `AssemblyVersion` and `AssemblyFileVersion` (`X.Y.Z.0`, kept equal) in `src/SkyFlat.Plugin/Properties/AssemblyInfo.cs` and add the changelog entry in a PR. Merging to `main` runs the `release` workflow: full `make check`, zip, `manifest.json` (version, GUID, minimum NINA version, checksum and licence from `AssemblyInfo.cs` and the zip), schema validation against the vendored `scripts/manifest.schema.json` (from [isbeorn/nina.plugin.manifests](https://github.com/isbeorn/nina.plugin.manifests), commit ebad38e), tag `X.Y.Z.0` and a GitHub release with both files. It skips when the tag exists. Then, with your own `gh` login and a clone of your fork of `nina.plugin.manifests` at `~/source/nina.plugin.manifests`, run `make publish-manifest` to open the manifest PR that lists the plugin in NINA. Released assets are never replaced: a fix is a new version.
 
 ## Usage
 
@@ -33,7 +37,7 @@ Settings are saved per NINA profile under `%LOCALAPPDATA%\NINA\SkyFlatPlanner\`.
 
 ## Development
 
-`make check` checks formatting and document reachability, builds the plugin, runs the unit tests and enforces 90% line coverage on `SkyFlat.Core` (`scripts/check.ps1` does the build and tests step on its own). The sky model, scheduler and planner live in `SkyFlat.Core` with no NINA dependency so they are unit tested; `SkyFlat.Plugin` holds only NINA glue. `dotnet format SkyFlat.sln` applies formatting.
+`make check` checks formatting, document reachability and the version, builds the plugin, runs the unit tests and enforces 90% line coverage on `SkyFlat.Core` (`scripts/check.ps1` does the build and tests step on its own). The sky model, scheduler and planner live in `SkyFlat.Core` with no NINA dependency so they are unit tested; `SkyFlat.Plugin` holds only NINA glue. `dotnet format SkyFlat.sln` applies formatting.
 
 ## Security
 

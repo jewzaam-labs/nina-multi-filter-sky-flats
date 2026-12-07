@@ -3,12 +3,12 @@
 PWSH ?= powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
 PYTHON ?= python
 
-.PHONY: help check test-format test-reachability test-unit test-coverage format clean
+.PHONY: help check restore build-release build-package build-manifest install uninstall publish-manifest test-format test-reachability test-unit test-coverage test-manifest version-check format clean
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*## "}; {printf "%-20s %s\n", $$1, $$2}'
 
-check: test-format test-reachability test-unit test-coverage ## Run the full quality gate (default)
+check: test-format test-reachability version-check test-unit test-coverage ## Run the full quality gate (default)
 	@echo check passed
 
 test-format: ## Fail if code is not formatted
@@ -22,6 +22,33 @@ test-unit: ## Build the plugin and run the unit tests
 
 test-coverage: ## Fail if SkyFlat.Core line coverage is below 90%
 	$(PWSH) -File scripts/check.ps1 -Coverage
+
+version-check: ## Validate the AssemblyInfo version (and that it is bumped vs origin/$BASE_REF when set)
+	$(PWSH) -File scripts/version-check.ps1
+
+test-manifest: ## Validate manifest.json against the vendored NINA manifest schema
+	npx --yes -p ajv-cli@5 -p ajv-formats@2 ajv validate -s scripts/manifest.schema.json -d manifest.json -c ajv-formats --strict=false
+
+restore: ## Restore packages (RESTORE_FLAGS=--locked-mode in CI)
+	dotnet restore SkyFlat.sln $(RESTORE_FLAGS)
+
+build-release: restore ## Build the plugin in Release
+	dotnet build src/SkyFlat.Plugin -c Release --nologo -v q --no-restore
+
+build-package: build-release ## Zip the ship list and LICENSE as SkyFlat.Plugin.<version>.zip
+	$(PWSH) -File scripts/build-package.ps1
+
+build-manifest: build-package ## Write manifest.json for the zip (INSTALLER_URL or GITHUB_REPOSITORY sets the URL)
+	$(PWSH) -File scripts/build-manifest.ps1
+
+install: build-release ## Copy the plugin to NINA's plugin folder (NINA must be closed)
+	$(PWSH) -File scripts/install.ps1
+
+uninstall: ## Remove the plugin from NINA's plugin folder
+	$(PWSH) -File scripts/uninstall.ps1
+
+publish-manifest: ## Submit the released manifest to isbeorn/nina.plugin.manifests as a PR (needs your gh auth)
+	$(PWSH) -File scripts/publish-manifest.ps1
 
 format: ## Apply formatting
 	dotnet format SkyFlat.sln

@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+- Release pipeline: `make build-package` / `build-manifest` / `test-manifest` / `publish-manifest`, and a `release` workflow that tags and publishes the zip and `manifest.json` when the version is new.
 - Model calibrated against 252 real twilight flats (docs/validation.md): sky offset 0.75 mag, narrowband effective peak 0.6, shallow extension to +3 degrees above the horizon.
 - Per-filter "Exposure x" correction for other cameras (measured values for the ATR585M and AP26CC in docs/validation.md); ALPT is recognised as a dual-band filter.
 - Test mode in Planned Sky Flats: one flat per ticked filter on a Sun-altitude or time cadence through a Sun range that defaults to the ticked filters' windows plus 1 degree (overridable), results to a CSV, optional learning of the per-filter Exposure x.

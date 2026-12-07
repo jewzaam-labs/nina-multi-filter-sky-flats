@@ -18,3 +18,4 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("Homepage", "https://github.com/jewzaam/nina-sky-flat-calculator")]
 [assembly: AssemblyMetadata("ChangelogURL", "https://github.com/jewzaam/nina-sky-flat-calculator/blob/main/CHANGELOG.md")]
 [assembly: AssemblyMetadata("Tags", "Flats,Sky flats,Twilight")]
+[assembly: AssemblyMetadata("LongDescription", "Estimates, from the Sun elevation alone, when each filter's twilight sky-flat window opens and closes for your telescope, camera and filters, so you do not have to learn it over many mornings. A dockable panel shows the windows and a simulated run plan; the Planned Sky Flats sequencer instruction waits on the Sun, changes filters in the right order and takes the flats with NINA's own Sky Flat, and has a test mode that records how your sky behaves. Needs no data to start.")]
