@@ -4,10 +4,6 @@ namespace SkyFlat.Core;
 /// <summary>Where a measured frame sits against the target histogram band.</summary>
 public enum Level { TooDim, InRange, TooBright }
 
-public enum Readiness { NotYet, Go }
-
-public enum Outcome { Retry, Passed }
-
 /// <summary>
 /// The direction logic of the Multi-Filter Sky Flats instruction, kept free of NINA so it can be tested.
 /// Morning (Sun rising): the sky starts too dim and gets brighter, so a filter is "not yet" while even its longest exposure is too dim,
@@ -31,14 +27,11 @@ public static class FlatSeek
         return Level.InRange;
     }
 
-    /// <summary>From the readiness frame: wait (morning: even the longest exposure is too dim; evening: even the shortest is too bright) or go and let NINA find the exposure.</summary>
-    public static Readiness Ready(bool evening, Level frame) =>
-        (evening ? frame == Level.TooBright : frame == Level.TooDim) ? Readiness.NotYet : Readiness.Go;
+    /// <summary>From the readiness frame: false = wait (morning: even the longest exposure is too dim; evening: even the shortest is too bright), true = let NINA find the exposure.</summary>
+    public static bool IsReady(bool evening, Level frame) => evening ? frame != Level.TooBright : frame != Level.TooDim;
 
-    /// <summary>After NINA's Sky Flat failed with the last measured level: the window is over (morning too bright, evening too dim) or worth retrying.</summary>
-    public static Outcome AfterFailure(bool evening, Level last) =>
-        (evening ? last == Level.TooDim : last == Level.TooBright) ? Outcome.Passed : Outcome.Retry;
-
+    /// <summary>After NINA's Sky Flat failed with the last measured level: true when the window is over (morning too bright, evening too dim), false when it is worth retrying.</summary>
+    public static bool IsPassed(bool evening, Level last) => last == (evening ? Level.TooDim : Level.TooBright);
     /// <summary>The order the enabled rows run in: the list order in the morning, reversed in the evening (the list is the morning order).</summary>
     public static List<T> RunOrder<T>(IEnumerable<T> enabledInListOrder, bool evening)
     {

@@ -21,27 +21,27 @@ public class FlatSeekTests
 
     [Theory]
     // morning: not yet while even the longest exposure is too dim
-    [InlineData(false, Level.TooDim, Readiness.NotYet)]
-    [InlineData(false, Level.InRange, Readiness.Go)]
-    [InlineData(false, Level.TooBright, Readiness.Go)]
+    [InlineData(false, Level.TooDim, false)]
+    [InlineData(false, Level.InRange, true)]
+    [InlineData(false, Level.TooBright, true)]
     // evening: not yet while even the shortest exposure is too bright
-    [InlineData(true, Level.TooBright, Readiness.NotYet)]
-    [InlineData(true, Level.InRange, Readiness.Go)]
-    [InlineData(true, Level.TooDim, Readiness.Go)]
-    public void ReadinessFollowsTheDirectionOfTheSun(bool evening, Level frame, Readiness expected) =>
-        Assert.Equal(expected, FlatSeek.Ready(evening, frame));
+    [InlineData(true, Level.TooBright, false)]
+    [InlineData(true, Level.InRange, true)]
+    [InlineData(true, Level.TooDim, true)]
+    public void ReadinessFollowsTheDirectionOfTheSun(bool evening, Level frame, bool ready) =>
+        Assert.Equal(ready, FlatSeek.IsReady(evening, frame));
 
     [Theory]
     // morning: too bright = the window is over; too dim = keep trying
-    [InlineData(false, Level.TooBright, Outcome.Passed)]
-    [InlineData(false, Level.TooDim, Outcome.Retry)]
-    [InlineData(false, Level.InRange, Outcome.Retry)]
+    [InlineData(false, Level.TooBright, true)]
+    [InlineData(false, Level.TooDim, false)]
+    [InlineData(false, Level.InRange, false)]
     // evening: too dim = the window is over
-    [InlineData(true, Level.TooDim, Outcome.Passed)]
-    [InlineData(true, Level.TooBright, Outcome.Retry)]
-    [InlineData(true, Level.InRange, Outcome.Retry)]
-    public void AFailedSearchEndsTheFilterOnlyWhenTheWindowIsOver(bool evening, Level last, Outcome expected) =>
-        Assert.Equal(expected, FlatSeek.AfterFailure(evening, last));
+    [InlineData(true, Level.TooDim, true)]
+    [InlineData(true, Level.TooBright, false)]
+    [InlineData(true, Level.InRange, false)]
+    public void AFailedSearchEndsTheFilterOnlyWhenTheWindowIsOver(bool evening, Level last, bool passed) =>
+        Assert.Equal(passed, FlatSeek.IsPassed(evening, last));
 
     [Fact]
     public void ReadinessFrameIsTheLongestInTheMorningAndTheShortestInTheEvening()

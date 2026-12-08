@@ -4,8 +4,8 @@
 # Installer URL: -InstallerUrl, else $env:INSTALLER_URL, else the release asset URL for $env:GITHUB_REPOSITORY.
 param([string]$InstallerUrl)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
-$text = Get-Content (Join-Path $root 'src\SkyFlat.Plugin\Properties\AssemblyInfo.cs') -Raw
+. (Join-Path $PSScriptRoot 'plugin-info.ps1')
+$text = Get-AssemblyInfoText
 function Attr($pattern) { if ($text -match $pattern) { $Matches[1] } else { $null } }
 function Meta($key) { Attr ('AssemblyMetadata\("' + $key + '",\s*"([^"]*)"\)') }
 function Parts($v, $what) {
@@ -13,10 +13,10 @@ function Parts($v, $what) {
     if ($p.Count -ne 4) { throw "$what '$v' is not 4-segment" }
     [ordered]@{ Major = [int]$p[0]; Minor = [int]$p[1]; Patch = [int]$p[2]; Build = [int]$p[3] }
 }
-$ver = Attr 'AssemblyVersion\("([0-9.]+)"\)'
+$ver = Get-AssemblyVersion $text
 $min = Meta 'MinimumApplicationVersion'
 if (-not $ver -or -not $min) { throw 'AssemblyVersion or MinimumApplicationVersion missing' }
-$zip = Join-Path $root "SkyFlat.Plugin.$ver.zip"
+$zip = Join-Path $Root "SkyFlat.Plugin.$ver.zip"
 if (-not (Test-Path $zip)) { throw "Zip not found: $zip (run make build-package)" }
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $stream = [IO.File]::OpenRead($zip)
@@ -44,5 +44,5 @@ $manifest = [ordered]@{
     Installer = [ordered]@{ URL = $InstallerUrl; Type = 'ARCHIVE'; Checksum = $hash; ChecksumType = 'SHA256' }
 }
 # No BOM: Windows PowerShell 5.1 Out-File would add one.
-[IO.File]::WriteAllText((Join-Path $root 'manifest.json'), ($manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText((Join-Path $Root 'manifest.json'), ($manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
 "Wrote manifest.json (URL=$InstallerUrl, sha256=$hash)"

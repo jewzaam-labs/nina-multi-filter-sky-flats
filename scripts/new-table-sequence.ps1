@@ -2,10 +2,11 @@
 # Writes a NINA sequence (.json) using the "Multi-Filter Sky Flats" instruction in its intended nesting:
 #   Target area
 #     Wait if Sun Altitude (waits while the Sun has not reached the start altitude)
-#     Instruction set "Sky flats" with two loop conditions, which NINA ANDs: "Loop for iterations 1" (so the flats are taken once, not repeated while the Sun is still in range)
-#       and NINA's "Loop until Sun Altitude" (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
+#     Instruction set "Sky flats" with two loop conditions, which NINA ANDs:
+#       "Loop for iterations 1" (so the flats are taken once, not repeated while the Sun is still in range) and
+#       "Loop until Sun Altitude" (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
 #       Multi-Filter Sky Flats
-# The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed. Filters are the table names ticked in the instruction.
+# The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed.
 # Rows are "Name[:MinSeconds[:MaxSeconds[:Bin[:On]]]]" in morning order (On = 0 switches a row off). Evening: add -Evening (the instruction runs the list reversed).
 # Morning example: powershell -File scripts/new-table-sequence.ps1 -Rows L:0.01:5,B:0.01:5,G:0.01:5,R:0.01:5,O:0.01:10,H:0.01:10,S:0.01:10 -StartAlt -6 -EndAlt 4 -Out sequences/multi-filter-flats-morning.json
 param(
@@ -17,9 +18,9 @@ param(
     [int]$Flats = 15,
     [string]$Out = 'sequences/multi-filter-flats.json'
 )
-$ErrorActionPreference = 'Stop'
-$Rows = @($Rows | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "L,R,H" as one string
+. (Join-Path $PSScriptRoot 'nina-sequence.ps1')
 $inv = [Globalization.CultureInfo]::InvariantCulture
+$Rows = @($Rows | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "L,R,H" as one string
 $filterRows = @($Rows | ForEach-Object {
         $p = $_.Split(':')
         [ordered]@{
@@ -32,68 +33,27 @@ $filterRows = @($Rows | ForEach-Object {
             Offset = $null
         }
     })
-$script:id = 0
-function Next { $script:id++; "$script:id" }
-$ns = 'NINA.Sequencer'
-function Ref($i) { [ordered]@{ '$ref' = "$i" } }
-function Col($kind, $values) {
-    $t = switch ($kind) {
-        'cond' { "System.Collections.ObjectModel.ObservableCollection``1[[NINA.Sequencer.Conditions.ISequenceCondition, $ns]], System.ObjectModel" }
-        'item' { "System.Collections.ObjectModel.ObservableCollection``1[[NINA.Sequencer.SequenceItem.ISequenceItem, $ns]], System.ObjectModel" }
-        'trig' { "System.Collections.ObjectModel.ObservableCollection``1[[NINA.Sequencer.Trigger.ISequenceTrigger, $ns]], System.ObjectModel" }
-    }
-    [ordered]@{ '$id' = (Next); '$type' = $t; '$values' = @($values) }
-}
-function Leaf($type, $props, $parent) {
-    $o = [ordered]@{ '$id' = (Next); '$type' = $type }
-    foreach ($k in $props.Keys) { $o[$k] = $props[$k] }
-    $o['Parent'] = Ref $parent; $o['ErrorBehavior'] = 0; $o['Attempts'] = 1; $o
-}
-function Container($type, $parent, $name, $make) {
-    $o = [ordered]@{ '$id' = (Next); '$type' = $type }
-    $o['Strategy'] = [ordered]@{ '$type' = "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, $ns" }
-    $o['Name'] = $name
-    $made = & $make $o['$id']
-    $o['Conditions'] = Col 'cond' $made.Conditions
-    $o['IsExpanded'] = $true
-    $o['Items'] = Col 'item' $made.Items
-    $o['Triggers'] = Col 'trig' @()
-    $o['Parent'] = if ($parent) { Ref $parent } else { $null }
-    $o['ErrorBehavior'] = 0; $o['Attempts'] = 1; $o
-}
-function Data($offset, $cmp) {
-    [ordered]@{
-        '$id' = (Next); '$type' = "NINA.Sequencer.SequenceItem.Utility.WaitLoopData, $ns"
-        Coordinates = [ordered]@{ '$id' = (Next); '$type' = 'NINA.Astrometry.InputCoordinates, NINA.Astrometry'; RAHours = 0; RAMinutes = 0; RASeconds = 0.0; NegativeDec = $false; DecDegrees = 0; DecMinutes = 0; DecSeconds = 0.0 }
-        Offset = $offset; Comparator = $cmp
-    }
-}
-# NINA: "Wait if Sun Altitude <" waits while the Sun is below the value (morning start); ">" waits while it is above (evening start).
-# The loop condition is the other way round: GREATER_THAN ends the loop once the Sun is above the value (morning end), LESS_THAN once it is below (evening end).
-$waitCmp = if ($Evening) { 3 } else { 1 }
-$endCmp = if ($Evening) { 1 } else { 3 }
-$root = Container "NINA.Sequencer.Container.SequenceRootContainer, $ns" $null $Name {
+# Morning: wait while the Sun is below the start, end the loop once it is above the end. Evening: the other way round.
+$waitCmp = if ($Evening) { $GreaterThan } else { $LessThan }
+$endCmp = if ($Evening) { $LessThan } else { $GreaterThan }
+$root = Root $Name {
     param($rid)
-    @{ Conditions = @(); Items = @(
-            (Container "NINA.Sequencer.Container.StartAreaContainer, $ns" $rid $null { param($s) @{ Conditions = @(); Items = @() } }),
-            (Container "NINA.Sequencer.Container.TargetAreaContainer, $ns" $rid $null {
+    @{ Items = @(
+            (Area 'StartAreaContainer' $rid { @{ Items = @() } }),
+            (Area 'TargetAreaContainer' $rid {
                     param($t)
-                    $w = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.SequenceItem.Utility.WaitForSunAltitude, $ns"; Data = (Data $StartAlt $waitCmp); Parent = (Ref $t); ErrorBehavior = 0; Attempts = 1 }
-                    @{ Conditions = @(); Items = @(
-                            $w,
-                            (Container "NINA.Sequencer.Container.SequentialContainer, $ns" $t 'Sky flats' {
+                    @{ Items = @(
+                            (WaitForSunAltitude $t $StartAlt $waitCmp),
+                            (Seq $t 'Sky flats' {
                                     param($g)
-                                    $c = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.Conditions.SunAltitudeCondition, $ns"; Data = (Data $EndAlt $endCmp); Parent = (Ref $g) }
-                                    $once = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.Conditions.LoopCondition, $ns"; CompletedIterations = 0; Iterations = 1; Parent = (Ref $g) }
-                                    @{ Conditions = @($once, $c); Items = @(
+                                    @{ Conditions = @((LoopCondition $g 1), (SunAltitudeCondition $g $EndAlt $endCmp)); Items = @(
                                             (Leaf 'SkyFlat.Plugin.MultiFilterSkyFlats, SkyFlat.Plugin' ([ordered]@{
                                                     FlatsPerFilter = $Flats; Evening = [bool]$Evening; TargetPercent = 50.0; TolerancePercent = 10.0; Dither = $false
                                                     Filters = $filterRows
                                                 }) $g)) }
                                 })) }
                 }),
-            (Container "NINA.Sequencer.Container.EndAreaContainer, $ns" $rid $null { param($e) @{ Conditions = @(); Items = @() } })) }
+            (Area 'EndAreaContainer' $rid { @{ Items = @() } })) }
 }
-New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
-[IO.File]::WriteAllText($Out, ($root | ConvertTo-Json -Depth 40 -Compress), (New-Object Text.UTF8Encoding($false)))
+Save-Sequence $root $Out
 "Wrote ${Out}: $($script:id) ids"

@@ -14,18 +14,16 @@ param(
     [string]$UpstreamRepo = 'isbeorn/nina.plugin.manifests'
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'plugin-info.ps1')
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)" } }
-$text = Get-Content (Join-Path $root 'src\SkyFlat.Plugin\Properties\AssemblyInfo.cs') -Raw
-if ($text -notmatch 'AssemblyVersion\("([0-9.]+)"\)') { throw 'AssemblyVersion not found' }
-$ver = $Matches[1]
-Push-Location $root
+$ver = Get-AssemblyVersion (Get-AssemblyInfoText)
+Push-Location $Root
 try {
     Remove-Item manifest.json -ErrorAction SilentlyContinue
     gh release download $ver --repo $Repo --pattern manifest.json --clobber; Check 'download manifest.json from the release'
     make test-manifest; Check 'manifest validation'
 } finally { Pop-Location }
-$manifest = Join-Path $root 'manifest.json'
+$manifest = Join-Path $Root 'manifest.json'
 if (-not (Test-Path $ManifestsRepoDir)) { throw "Clone of nina.plugin.manifests (with your fork as a remote) not found at $ManifestsRepoDir" }
 Push-Location $ManifestsRepoDir
 try {

@@ -2,13 +2,11 @@
 # Zips the ship list (plus LICENSE) as SkyFlat.Plugin.<X.Y.Z.0>.zip in the repo root.
 param([string]$SourceDir)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
-if (-not $SourceDir) { $SourceDir = Join-Path $root 'src\SkyFlat.Plugin\bin\Release\net8.0-windows' }
+. (Join-Path $PSScriptRoot 'plugin-info.ps1')
 . (Join-Path $PSScriptRoot 'ship-list.ps1')
-$text = Get-Content (Join-Path $root 'src\SkyFlat.Plugin\Properties\AssemblyInfo.cs') -Raw
-if ($text -notmatch 'AssemblyVersion\("([0-9.]+)"\)') { throw 'AssemblyVersion not found' }
-$zip = Join-Path $root "SkyFlat.Plugin.$($Matches[1]).zip"
-$files = Resolve-Ship $SourceDir $root
+if (-not $SourceDir) { $SourceDir = $BuildOutput }
+$zip = Join-Path $Root "SkyFlat.Plugin.$(Get-AssemblyVersion (Get-AssemblyInfoText)).zip"
+$files = Resolve-Ship $SourceDir $Root
 # Compress-Archive rejects pre-1980 timestamps that some dependency DLLs carry.
 foreach ($f in $files) { $i = Get-Item $f; if ($i.LastWriteTime.Year -lt 1980) { $i.LastWriteTime = Get-Date } }
 Compress-Archive -Path $files -DestinationPath $zip -Force
