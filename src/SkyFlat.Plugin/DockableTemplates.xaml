@@ -26,12 +26,40 @@
                                 <TextBlock Text="Max s" VerticalAlignment="Center" Margin="0,0,4,0" />
                                 <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MaxExposure}" AutomationProperties.Name="Max exposure" />
                                 <TextBlock Text="Bin" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <ComboBox Width="46" Margin="0,0,8,0" AutomationProperties.Name="Binning"
-                                          ItemsSource="{Binding DataContext.BinningChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Binning}" />
+                                <ComboBox Width="60" Margin="0,0,8,0" AutomationProperties.Name="Binning"
+                                          ItemStringFormat="{}{0}x{0}" ItemsSource="{Binding DataContext.BinningChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Binning}" />
                                 <TextBlock Text="Gain" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <TextBox Width="46" Margin="0,0,8,0" Text="{Binding Gain, TargetNullValue=''}" AutomationProperties.Name="Gain" />
+                                <Grid Width="62" Margin="0,0,8,0">
+                                    <TextBox x:Name="gainBox" Text="{Binding Gain, TargetNullValue=''}" AutomationProperties.Name="Gain" />
+                                    <TextBlock Text="(camera)" Opacity="0.5" IsHitTestVisible="False" VerticalAlignment="Center" Margin="5,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=gainBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
                                 <TextBlock Text="Offset" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <TextBox Width="46" Text="{Binding Offset, TargetNullValue=''}" AutomationProperties.Name="Offset" />
+                                <Grid Width="62" Margin="0,0,0,0">
+                                    <TextBox x:Name="offsetBox" Text="{Binding Offset, TargetNullValue=''}" AutomationProperties.Name="Offset" />
+                                    <TextBlock Text="(camera)" Opacity="0.5" IsHitTestVisible="False" VerticalAlignment="Center" Margin="5,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=offsetBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
