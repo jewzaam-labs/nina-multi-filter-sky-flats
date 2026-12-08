@@ -33,6 +33,7 @@ public class FlatTableViewModel
     public IReadOnlyList<int> BinningChoices { get; } = new[] { 1, 2, 3, 4 };
     public ICommand MoveUpCommand { get; }
     public ICommand MoveDownCommand { get; }
+    public ICommand RemoveCommand { get; }
 
     public FlatTableViewModel(IProfileService profileService)
     {
@@ -40,6 +41,7 @@ public class FlatTableViewModel
         profile.ProfileChanged += OnProfileChanged;
         MoveUpCommand = new Cmd(o => MoveRow(o, -1));
         MoveDownCommand = new Cmd(o => MoveRow(o, 1));
+        RemoveCommand = new Cmd(o => RemoveRow(o));
         Refresh();
     }
 
@@ -121,17 +123,59 @@ public class FlatTableViewModel
     /// <summary>The table rows now (a copy, safe to use from the sequencer thread).</summary>
     public FlatRow[] FlatRowsSnapshot() => FlatRows.ToArray();
 
-    /// <summary>Appends filters NINA lists that the table lacks, with default settings; with no filters at all the table gets the single "current filter" row.</summary>
+    /// <summary>
+    /// Reconciles the table with the NINA profile's filter list (the profile, not the connected device) and never deletes: new filters are appended
+    /// with defaults, a filter that took over the slot of a vanished row is a rename (settings and ticks kept), rows whose filter is gone are flagged
+    /// for the user to remove. An empty NINA list changes nothing. With no filters at all and an empty table the single "(current filter)" row is added.
+    /// </summary>
     void SyncFlatRows()
     {
-        var wheel = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters?.Select(f => f.Name).ToList() ?? new List<string>();
-        if (wheel.Count == 0) wheel.Add(FlatRow.CurrentFilterName);
-        var added = FlatSeek.NewNames(FlatRows.Select(r => r.Name), wheel);
-        if (added.Count == 0) return;
-        foreach (var n in added) { FlatRows.Add(new FlatRow { Name = n }); Logger.Info($"SkyFlat: filter table: added {n} with default settings (not ticked in any instruction)"); }
-        RebuildInstructions();
+        var wheel = (profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters ?? new()).Select(f => new FlatSeek.WheelInfo(f.Name, f.Position)).ToList();
+        if (wheel.All(w => string.IsNullOrWhiteSpace(w.Name)))
+        {
+            if (FlatRows.Count == 0)
+            {
+                FlatRows.Add(new FlatRow { Name = FlatRow.CurrentFilterName });
+                Logger.Info("SkyFlat: filter table: no filters in the NINA profile, added the current-filter row");
+                RebuildInstructions();
+            }
+            foreach (var r in FlatRows) r.NotInNina = false;   // nothing to compare with, so nothing is flagged
+            return;
+        }
+        var rec = FlatSeek.Reconcile(FlatRows.Select(r => new FlatSeek.RowInfo(r.Name, r.Position)).ToList(), wheel, FlatRow.CurrentFilterName);
+        bool changed = false;
+        foreach (var (oldName, newName) in rec.Renames)
+        {
+            var row = FlatRows.First(r => r.Name == oldName);
+            row.Name = newName;
+            Logger.Info($"SkyFlat: filter table: {oldName} was renamed to {newName} in NINA, settings kept");
+            lock (instructions) foreach (var w in instructions) if (w.TryGetTarget(out var p)) p.RenameSelection(oldName, newName);
+            changed = true;
+        }
+        foreach (var a in rec.Added)
+        {
+            FlatRows.Add(new FlatRow { Name = a.Name, Position = a.Position });
+            Logger.Info($"SkyFlat: filter table: added {a.Name} with default settings (not ticked in any instruction)");
+            changed = true;
+        }
+        foreach (var w in wheel) { var row = FlatRows.FirstOrDefault(r => r.Name == w.Name); if (row != null) row.Position = w.Position; }
+        foreach (var r in FlatRows)
+        {
+            bool stale = rec.Stale.Contains(r.Name);
+            if (stale && !r.NotInNina) Logger.Warning($"SkyFlat: filter table: {r.Name} is no longer in the NINA profile; remove it from the table when it is really gone");
+            r.NotInNina = stale;
+        }
+        if (changed) RebuildInstructions();
     }
 
+    /// <summary>Removes a row the user chose to drop; only rows flagged as no longer in NINA can be removed.</summary>
+    void RemoveRow(object o)
+    {
+        if (o is not FlatRow r || !r.NotInNina) return;
+        FlatRows.Remove(r);
+        Logger.Info($"SkyFlat: filter table: removed {r.Name}");
+        RebuildInstructions();
+    }
     void MoveRow(object o, int by)
     {
         if (o is not FlatRow r) return;

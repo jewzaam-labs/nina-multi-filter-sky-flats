@@ -47,6 +47,45 @@ public static class FlatSeek
         return list;
     }
 
+    /// <summary>A table row as far as reconciliation cares: its name and the wheel slot it had when it was last seen in NINA's list.</summary>
+    public record RowInfo(string Name, int? Position);
+
+    /// <summary>A filter in the NINA profile's list.</summary>
+    public record WheelInfo(string Name, int Position);
+
+    /// <summary>What to change in the table: renames (settings and order kept), filters to append, and rows whose filter is no longer in NINA (flagged, never deleted here).</summary>
+    public record Reconciliation(List<(string Old, string New)> Renames, List<WheelInfo> Added, HashSet<string> Stale);
+
+    /// <summary>
+    /// Brings the table in line with the NINA profile's filter list without ever deleting anything:
+    /// an empty NINA list (no filter wheel set up, or a profile without one) changes nothing and flags nothing;
+    /// a filter that appeared in the slot of a row whose name vanished is a rename (only when exactly one such row exists, otherwise it is an add);
+    /// other new names are appended; rows whose name is gone are flagged stale for the user to remove. The synthetic current-filter row is never stale.
+    /// </summary>
+    public static Reconciliation Reconcile(IReadOnlyList<RowInfo> table, IReadOnlyList<WheelInfo> wheel, string currentFilterName)
+    {
+        var result = new Reconciliation(new(), new(), new());
+        var filters = new List<WheelInfo>();
+        foreach (var w in wheel) if (!string.IsNullOrWhiteSpace(w.Name) && filters.All(f => f.Name != w.Name)) filters.Add(w);
+        if (filters.Count == 0) return result;
+
+        var wheelNames = filters.Select(f => f.Name).ToHashSet();
+        var tableNames = table.Select(r => r.Name).ToHashSet();
+        var renamed = new HashSet<string>();
+        foreach (var w in filters.Where(f => !tableNames.Contains(f.Name)))
+        {
+            if (filters.Count(f => f.Position == w.Position) != 1) continue;   // slots must be unambiguous
+            var candidates = table.Where(r => r.Position == w.Position && r.Name != currentFilterName && !wheelNames.Contains(r.Name) && !renamed.Contains(r.Name)).ToList();
+            if (candidates.Count != 1) continue;
+            result.Renames.Add((candidates[0].Name, w.Name));
+            renamed.Add(candidates[0].Name);
+        }
+        var names = table.Select(r => renamed.Contains(r.Name) ? result.Renames.First(x => x.Old == r.Name).New : r.Name).ToHashSet();
+        result.Added.AddRange(filters.Where(f => !names.Contains(f.Name)));
+        foreach (var n in names) if (n != currentFilterName && !wheelNames.Contains(n)) result.Stale.Add(n);
+        return result;
+    }
+
     /// <summary>Filters NINA lists that the table does not have yet, in NINA's order (they are appended, so existing order is never disturbed).</summary>
     public static List<string> NewNames(IEnumerable<string> table, IEnumerable<string> wheel)
     {

@@ -110,6 +110,15 @@ public class MultiFilterSkyFlats : SequenceItem
         RaisePropertyChanged(nameof(SelectedFilters));
     }
 
+    /// <summary>A filter was renamed in NINA: keep its tick under the new name.</summary>
+    public void RenameSelection(string oldName, string newName)
+    {
+        if (!selected.Contains(oldName)) return;
+        selected = selected.Select(n => n == oldName ? newName : n).Distinct().ToList();
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(RebuildChoices);
+        RaisePropertyChanged(nameof(SelectedFilters));
+    }
+
     public override void AfterParentChanged() => RebuildChoices();
 
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
@@ -126,6 +135,12 @@ public class MultiFilterSkyFlats : SequenceItem
         if (wheel)
         {
             order = FlatSeek.Order(model.FlatRowsSnapshot().Select(r => r.Name), selected, Evening);
+            var unknown = selected.Where(n => model.FlatRowsSnapshot().All(r => r.Name != n)).ToList();
+            if (unknown.Count > 0)
+            {
+                Logger.Warning("SkyFlat: ticked filters not in the table are ignored: " + string.Join(", ", unknown));
+                Notification.ShowWarning("Multi-Filter Sky Flats: ignoring ticked filters that are not in the table: " + string.Join(", ", unknown));
+            }
             if (order.Count == 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: tick at least one filter of the table");
             var missing = order.Where(n => wheelFilters.All(f => f.Name != n)).ToList();
             if (missing.Count > 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", missing));
