@@ -2,12 +2,14 @@
 # Writes a NINA sequence (.json) that mimics the Planned Sky Flats test mode with NINA's own instructions only (no plugin):
 # for each Sun-altitude step (rising Sun, morning) it waits for the Sun to pass the step, then takes one NINA Sky Flat
 # (closed-loop exposure, 1 flat) per filter whose window (from..to, Sun altitude) contains the step.
+# NINA's "Wait if Sun Altitude" WAITS WHILE its condition is true: morning needs "<" (wait while the Sun is below the step),
+# evening needs ">" (wait while the Sun is above it).
 # Filter rows: "Name:wheelPosition:focusOffset:from:to" (from < to, degrees; wheel data from the NINA profile,
 # windows from the Sky Flat Planner panel or the model). Filters are matched by name when NINA loads the file.
 # Example (C9E): see sequences/README via the repo README.
 param(
     [string]$Name = 'Sky flat test (native)',
-    [string[]]$Filters = @('L:0:0:-6.1:-2.0', 'R:1:9:-4.8:-0.5', 'H:5:22:-0.8:4.0', 'S:4:26:-0.6:4.0'),
+    [string[]]$Filters = @('L:0:0:-6.1:-2.0', 'B:3:-35:-5.6:-1.5', 'G:2:1:-5.2:-1.0', 'R:1:9:-4.8:-0.5', 'O:6:-31:-2.1:4.0', 'H:5:22:-0.8:4.0', 'S:4:26:-0.6:4.0'),
     [double]$Step = 0.5,
     [double]$MinExposure = 1,
     [double]$MaxExposure = 10,
@@ -15,6 +17,7 @@ param(
     [double]$PointAz = 295,
     [double]$PointAlt = 80,
     [switch]$NoSlew,
+    [switch]$Dusk,   # evening: Sun setting (steps run from high to low); default is morning, Sun rising
     [string]$Out = 'sequences/sky-flat-test-native.json'
 )
 $ErrorActionPreference = 'Stop'
@@ -105,13 +108,13 @@ function SkyFlat($parent, $f) {
     $o['Attempts'] = 1
     $o
 }
-function WaitSunAbove($parent, $deg) {
+function WaitSun($parent, $deg) {
     $o = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.SequenceItem.Utility.WaitForSunAltitude, $ns" }
     $o['Data'] = [ordered]@{
         '$id' = (Next); '$type' = "NINA.Sequencer.SequenceItem.Utility.WaitLoopData, $ns"
         Coordinates = [ordered]@{ '$id' = (Next); '$type' = 'NINA.Astrometry.InputCoordinates, NINA.Astrometry'; RAHours = 0; RAMinutes = 0; RASeconds = 0.0; NegativeDec = $false; DecDegrees = 0; DecMinutes = 0; DecSeconds = 0.0 }
         Offset = $deg
-        Comparator = 3   # ComparisonOperatorEnum.GREATER_THAN
+        Comparator = $(if ($Dusk) { 3 } else { 1 })   # ComparisonOperatorEnum GREATER_THAN (3) / LESS_THAN (1)
     }
     $o['Parent'] = Ref $parent
     $o['ErrorBehavior'] = 0
@@ -125,8 +128,9 @@ $rows = @($Filters | ForEach-Object {
     })
 $lo = ($rows | Measure-Object From -Minimum).Minimum
 $hi = ($rows | Measure-Object To -Maximum).Maximum
-$grid = for ($g = [math]::Ceiling($lo / $Step) * $Step; $g -le $hi + 1e-9; $g += $Step) { [math]::Round($g, 3) }
-$note = "Sky flat TEST (NINA instructions only). Morning: one NINA Sky Flat (1 flat, closed-loop exposure, min $MinExposure s, max $MaxExposure s) per filter at every $Step degrees of Sun altitude, for the filters whose window contains that altitude: " + (($rows | ForEach-Object { "$($_.Name) $($_.From.ToString($inv)) to $($_.To.ToString($inv))" }) -join '; ') + ". Each step waits until the Sun is above it; a step already passed runs at once. Start about 30 minutes before the first window with camera, filter wheel and mount connected. Record the log lines 'Found exposure time at ...' and the saved FLAT files (the plugin test CSV equivalent). Frames are saved as FLAT, not snapshots."
+$grid = @(for ($g = [math]::Ceiling($lo / $Step) * $Step; $g -le $hi + 1e-9; $g += $Step) { [math]::Round($g, 3) })
+if ($Dusk) { [array]::Reverse($grid); $rows = @($rows | Sort-Object To -Descending) } else { $rows = @($rows | Sort-Object From) }
+$note = "Sky flat TEST (NINA instructions only). Morning: one NINA Sky Flat (1 flat, closed-loop exposure, min $MinExposure s, max $MaxExposure s) per filter at every $Step degrees of Sun altitude, for the filters whose window contains that altitude: " + (($rows | ForEach-Object { "$($_.Name) $($_.From.ToString($inv)) to $($_.To.ToString($inv))" }) -join '; ') + ". Each step waits until the Sun has passed it ($(if ($Dusk) { 'below' } else { 'above' })); a step already passed runs at once. Start about 30 minutes before the first window with camera, filter wheel and mount connected. Record the log lines 'Found exposure time at ...' and the saved FLAT files. Frames are saved as FLAT, not snapshots."
 
 $root = Container "NINA.Sequencer.Container.SequenceRootContainer, $ns" $null $Name {
     param($rid)
@@ -147,9 +151,9 @@ $root = Container "NINA.Sequencer.Container.SequenceRootContainer, $ns" $null $N
                     foreach ($g in $grid) {
                         $in = @($rows | Where-Object { $_.From -le $g + 1e-9 -and $_.To -ge $g - 1e-9 })
                         if ($in.Count -eq 0) { continue }
-                        $items += Seq $tid ("Sun above $($g.ToString($inv)) deg: " + (($in | ForEach-Object Name) -join ' ')) {
+                        $items += Seq $tid ("Sun $(if ($Dusk) { 'below' } else { 'above' }) $($g.ToString($inv)) deg: " + (($in | ForEach-Object Name) -join ' ')) {
                             param($qid)
-                            @{ Expanded = $false; Conditions = @(); Items = @(@(WaitSunAbove $qid $g) + @($in | ForEach-Object { SkyFlat $qid $_ })) }
+                            @{ Expanded = $false; Conditions = @(); Items = @(@(WaitSun $qid $g) + @($in | ForEach-Object { SkyFlat $qid $_ })) }
                         }
                     }
                     @{ Expanded = $true; Conditions = @(); Items = $items }
