@@ -110,15 +110,6 @@ public class MultiFilterSkyFlats : SequenceItem
         RaisePropertyChanged(nameof(SelectedFilters));
     }
 
-    /// <summary>A filter was renamed in NINA: keep its tick under the new name.</summary>
-    public void RenameSelection(string oldName, string newName)
-    {
-        if (!selected.Contains(oldName)) return;
-        selected = selected.Select(n => n == oldName ? newName : n).Distinct().ToList();
-        System.Windows.Application.Current?.Dispatcher.InvokeAsync(RebuildChoices);
-        RaisePropertyChanged(nameof(SelectedFilters));
-    }
-
     public override void AfterParentChanged() => RebuildChoices();
 
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)

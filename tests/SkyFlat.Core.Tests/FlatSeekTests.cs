@@ -69,78 +69,45 @@ public class FlatSeekTests
     }
 
     const string Cur = "(current filter)";
-    static FlatSeek.RowInfo Row(string n, int? p = null) => new(n, p);
-    static FlatSeek.WheelInfo W(string n, int p) => new(n, p);
 
     [Fact]
-    public void AnEmptyNinaListChangesAndFlagsNothing()
+    public void AnEmptyNinaListChangesNothing()
     {
-        var r = FlatSeek.Reconcile(new[] { Row("L", 0), Row("R", 1) }, new List<FlatSeek.WheelInfo>(), Cur);
-        Assert.Empty(r.Renames); Assert.Empty(r.Added); Assert.Empty(r.Stale);
-        var blank = FlatSeek.Reconcile(new[] { Row("L", 0) }, new[] { W(" ", 0), W("", 1) }, Cur);
-        Assert.Empty(blank.Renames); Assert.Empty(blank.Added); Assert.Empty(blank.Stale);
+        var r = FlatSeek.Reconcile(new[] { "L", "R" }, new List<string>(), Cur);
+        Assert.Empty(r.Added); Assert.Empty(r.Removed);
+        var blank = FlatSeek.Reconcile(new[] { "L" }, new[] { " ", "" }, Cur);
+        Assert.Empty(blank.Added); Assert.Empty(blank.Removed);
     }
 
     [Fact]
-    public void NewFiltersAreAppendedInNinasOrderAndNothingIsFlagged()
+    public void NewFiltersAreAppendedInNinasOrder()
     {
-        var r = FlatSeek.Reconcile(new[] { Row("L", 0), Row("R", 1) }, new[] { W("L", 0), W("R", 1), W("G", 2), W("B", 3) }, Cur);
-        Assert.Equal(new[] { "G", "B" }, r.Added.Select(a => a.Name));
-        Assert.Empty(r.Renames); Assert.Empty(r.Stale);
+        var r = FlatSeek.Reconcile(new[] { "L", "R" }, new[] { "L", "R", "G", "B", "G" }, Cur);
+        Assert.Equal(new[] { "G", "B" }, r.Added);
+        Assert.Empty(r.Removed);
     }
 
     [Fact]
-    public void AFilterInTheSlotOfAVanishedRowIsARename()
+    public void FiltersNinaNoLongerListsAreRemoved()
     {
-        var r = FlatSeek.Reconcile(new[] { Row("L", 0), Row("S", 4) }, new[] { W("L", 0), W("SII", 4) }, Cur);
-        Assert.Equal(new[] { ("S", "SII") }, r.Renames);
-        Assert.Empty(r.Added); Assert.Empty(r.Stale);
+        var r = FlatSeek.Reconcile(new[] { "L", "R", "G" }, new[] { "L", "G" }, Cur);
+        Assert.Equal(new[] { "R" }, r.Removed);
+        Assert.Empty(r.Added);
     }
 
     [Fact]
-    public void ARemovedFilterIsFlaggedNotDeleted()
+    public void ADifferentNameInTheSameSlotIsADifferentFilter()
     {
-        var r = FlatSeek.Reconcile(new[] { Row("L", 0), Row("R", 1), Row("G", 2) }, new[] { W("L", 0), W("G", 2) }, Cur);
-        Assert.Equal(new[] { "R" }, r.Stale);
-        Assert.Empty(r.Renames); Assert.Empty(r.Added);
+        var r = FlatSeek.Reconcile(new[] { "L", "S" }, new[] { "L", "SII" }, Cur);
+        Assert.Equal(new[] { "SII" }, r.Added);
+        Assert.Equal(new[] { "S" }, r.Removed);
     }
 
     [Fact]
-    public void WithoutAKnownSlotARenameIsAnAddPlusAStaleRow()
+    public void TheCurrentFilterRowIsNeverRemoved()
     {
-        var r = FlatSeek.Reconcile(new[] { Row("L"), Row("S") }, new[] { W("L", 0), W("SII", 4) }, Cur);
-        Assert.Empty(r.Renames);
-        Assert.Equal(new[] { "SII" }, r.Added.Select(a => a.Name));
-        Assert.Equal(new[] { "S" }, r.Stale);
-    }
-
-    [Fact]
-    public void AnAmbiguousSlotIsNeverGuessed()
-    {
-        // two vanished rows claim slot 2: adding the new filter and flagging both is safer than renaming the wrong one
-        var r = FlatSeek.Reconcile(new[] { Row("A", 2), Row("B", 2) }, new[] { W("C", 2) }, Cur);
-        Assert.Empty(r.Renames);
-        Assert.Equal(new[] { "C" }, r.Added.Select(a => a.Name));
-        Assert.Equal(new[] { "A", "B" }, r.Stale.OrderBy(x => x));
-        // two NINA filters in one slot are ambiguous too
-        var dup = FlatSeek.Reconcile(new[] { Row("A", 2) }, new[] { W("C", 2), W("D", 2) }, Cur);
-        Assert.Empty(dup.Renames);
-        Assert.Equal(2, dup.Added.Count);
-    }
-
-    [Fact]
-    public void TheCurrentFilterRowIsNeverStaleAndNeverRenamed()
-    {
-        var r = FlatSeek.Reconcile(new[] { Row(Cur, 0), Row("L", 1) }, new[] { W("L", 1), W("R", 0) }, Cur);
-        Assert.Empty(r.Renames);
-        Assert.Empty(r.Stale);
-        Assert.Equal(new[] { "R" }, r.Added.Select(a => a.Name));
-    }
-
-    [Fact]
-    public void DuplicateNamesInNinaCountOnce()
-    {
-        var r = FlatSeek.Reconcile(new[] { Row("L", 0) }, new[] { W("L", 0), W("R", 1), W("R", 2) }, Cur);
-        Assert.Equal(new[] { "R" }, r.Added.Select(a => a.Name));
+        var r = FlatSeek.Reconcile(new[] { Cur, "L" }, new[] { "L", "R" }, Cur);
+        Assert.Empty(r.Removed);
+        Assert.Equal(new[] { "R" }, r.Added);
     }
 }
