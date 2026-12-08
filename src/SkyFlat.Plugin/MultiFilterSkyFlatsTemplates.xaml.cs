@@ -8,4 +8,10 @@ namespace SkyFlat.Plugin;
 public partial class MultiFilterSkyFlatsTemplates : ResourceDictionary
 {
     public MultiFilterSkyFlatsTemplates() { InitializeComponent(); }
+
+    /// <summary>The filters to choose from follow the NINA profile as it is when the list is opened.</summary>
+    void AddBox_DropDownOpened(object sender, EventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: MultiFilterSkyFlats m }) m.RefreshAvailableFilters();
+    }
 }

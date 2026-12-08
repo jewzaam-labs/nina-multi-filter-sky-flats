@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("Sky Flat Planner")]
-[assembly: AssemblyDescription("Takes sky flats for several filters in a configured order, retrying each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions.")]
+[assembly: AssemblyDescription("One sequencer instruction that takes sky flats for a list of filters in order, retrying each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions.")]
 [assembly: AssemblyCompany("jewzaam")]
 [assembly: AssemblyProduct("Sky Flat Planner")]
 [assembly: AssemblyCopyright("Copyright 2026")]
@@ -18,4 +18,4 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("Homepage", "https://github.com/jewzaam/nina-sky-flat-calculator")]
 [assembly: AssemblyMetadata("ChangelogURL", "https://github.com/jewzaam/nina-sky-flat-calculator/blob/main/CHANGELOG.md")]
 [assembly: AssemblyMetadata("Tags", "Flats,Sky flats,Twilight")]
-[assembly: AssemblyMetadata("LongDescription", "A table of your filters (order, min/max exposure, binning, gain and offset) and one sequencer instruction, Multi-Filter Sky Flats, that takes the ticked filters in that order (reversed for the evening) with NINA's own Sky Flat. It retries each filter until it has its flats or the sky has passed it, so it can sit in an instruction set bounded by NINA's Sun altitude loop condition. It does not manage pointing or tracking.")]
+[assembly: AssemblyMetadata("LongDescription", "Multi-Filter Sky Flats is one sequencer instruction holding an ordered list of filters, each with its own exposure limits, binning, gain and offset and an on/off switch. It takes them in that order (reversed for the evening) with NINA's own Sky Flat, retrying each filter until it has its flats or the sky has passed it, so it can sit in an instruction set bounded by NINA's Sun altitude loop condition. It does not manage pointing or tracking, and stores nothing outside the sequence.")]

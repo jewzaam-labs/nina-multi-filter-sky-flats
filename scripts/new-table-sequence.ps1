@@ -5,10 +5,11 @@
 #     Instruction set "Sky flats" with NINA's Sun altitude condition (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
 #       Multi-Filter Sky Flats
 # The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed. Filters are the table names ticked in the instruction.
-# Morning example: powershell -File scripts/new-table-sequence.ps1 -Filters L,B,G,R,O,H,S -StartAlt -6 -EndAlt 4 -Out sequences/multi-filter-flats-morning.json
+# Rows are "Name[:MinSeconds[:MaxSeconds[:Bin[:On]]]]" in morning order (On = 0 switches a row off). Evening: add -Evening (the instruction runs the list reversed).
+# Morning example: powershell -File scripts/new-table-sequence.ps1 -Rows L:0.01:5,B:0.01:5,G:0.01:5,R:0.01:5,O:0.01:10,H:0.01:10,S:0.01:10 -StartAlt -6 -EndAlt 4 -Out sequences/multi-filter-flats-morning.json
 param(
     [string]$Name = 'Multi-filter sky flats',
-    [string[]]$Filters = @('L', 'R', 'H'),
+    [string[]]$Rows = @('L:0.01:5', 'B:0.01:5', 'G:0.01:5', 'R:0.01:5', 'O:0.01:10', 'H:0.01:10', 'S:0.01:10'),
     [switch]$Evening,
     [double]$StartAlt = -6,
     [double]$EndAlt = 4,
@@ -16,7 +17,20 @@ param(
     [string]$Out = 'sequences/multi-filter-flats.json'
 )
 $ErrorActionPreference = 'Stop'
-$Filters = @($Filters | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "L,R,H" as one string
+$Rows = @($Rows | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes "L,R,H" as one string
+$inv = [Globalization.CultureInfo]::InvariantCulture
+$filterRows = @($Rows | ForEach-Object {
+        $p = $_.Split(':')
+        [ordered]@{
+            Enabled = ($p.Count -lt 5 -or $p[4] -ne '0')
+            Name = $p[0]
+            MinExposure = $(if ($p.Count -gt 1 -and $p[1]) { [double]::Parse($p[1], $inv) } else { 0.01 })
+            MaxExposure = $(if ($p.Count -gt 2 -and $p[2]) { [double]::Parse($p[2], $inv) } else { 10.0 })
+            Binning = $(if ($p.Count -gt 3 -and $p[3]) { [int]$p[3] } else { 1 })
+            Gain = $null
+            Offset = $null
+        }
+    })
 $script:id = 0
 function Next { $script:id++; "$script:id" }
 $ns = 'NINA.Sequencer'
@@ -72,7 +86,7 @@ $root = Container "NINA.Sequencer.Container.SequenceRootContainer, $ns" $null $N
                                     @{ Conditions = @($c); Items = @(
                                             (Leaf 'SkyFlat.Plugin.MultiFilterSkyFlats, SkyFlat.Plugin' ([ordered]@{
                                                     FlatsPerFilter = $Flats; Evening = [bool]$Evening; TargetPercent = 50.0; TolerancePercent = 10.0; Dither = $false
-                                                    SelectedFilters = @($Filters)
+                                                    Filters = $filterRows
                                                 }) $g)) }
                                 })) }
                 }),

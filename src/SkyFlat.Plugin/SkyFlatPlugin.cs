@@ -2,28 +2,11 @@
 using System.ComponentModel.Composition;
 using NINA.Plugin;
 using NINA.Plugin.Interfaces;
-using NINA.Profile.Interfaces;
 
 namespace SkyFlat.Plugin;
 
-/// <summary>Plugin manifest. Owns the filter table view model shared by the dockable panel and the instruction.</summary>
+/// <summary>Plugin manifest. The plugin is one sequencer instruction (<see cref="MultiFilterSkyFlats"/>) and keeps no settings of its own.</summary>
 [Export(typeof(IPluginManifest))]
 public class SkyFlatPlugin : PluginBase
 {
-    static FlatTableViewModel model;
-    static readonly object gate = new();
-    /// <summary>Shared by the manifest, the dockable and the instruction (separate MEF containers), whichever builds first.</summary>
-    public static FlatTableViewModel GetModel(IProfileService ps) { lock (gate) return model ??= new FlatTableViewModel(ps); }
-
-    [ImportingConstructor]
-    public SkyFlatPlugin(IProfileService profileService)
-    {
-        GetModel(profileService);
-    }
-
-    public override Task Teardown()
-    {
-        lock (gate) { model?.Stop(); model = null; } // idempotent; a reload builds a fresh view model
-        return base.Teardown();
-    }
 }

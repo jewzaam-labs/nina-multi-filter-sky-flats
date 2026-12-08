@@ -9,7 +9,7 @@ public enum Readiness { NotYet, Go }
 public enum Outcome { Retry, Passed }
 
 /// <summary>
-/// The direction logic of the filter-table instruction, kept free of NINA so it can be tested.
+/// The direction logic of the Multi-Filter Sky Flats instruction, kept free of NINA so it can be tested.
 /// Morning (Sun rising): the sky starts too dim and gets brighter, so a filter is "not yet" while even its longest exposure is too dim,
 /// and "passed" when NINA's search fails because the sky is too bright. Evening is the mirror image.
 /// </summary>
@@ -39,37 +39,11 @@ public static class FlatSeek
     public static Outcome AfterFailure(bool evening, Level last) =>
         (evening ? last == Level.TooDim : last == Level.TooBright) ? Outcome.Passed : Outcome.Retry;
 
-    /// <summary>The ticked filters in run order: the table order is the morning order, the evening runs it reversed. Names not in the table are ignored.</summary>
-    public static List<string> Order(IEnumerable<string> tableOrder, ICollection<string> selected, bool evening)
+    /// <summary>The order the enabled rows run in: the list order in the morning, reversed in the evening (the list is the morning order).</summary>
+    public static List<T> RunOrder<T>(IEnumerable<T> enabledInListOrder, bool evening)
     {
-        var list = tableOrder.Where(selected.Contains).Distinct().ToList();
+        var list = enabledInListOrder.ToList();
         if (evening) list.Reverse();
         return list;
-    }
-
-    /// <summary>A filter in the NINA profile's list.</summary>
-    public record WheelInfo(string Name);
-
-    /// <summary>What to change in the table: filters to append (with default settings) and rows whose filter NINA no longer lists.</summary>
-    public record Reconciliation(List<string> Added, List<string> Removed);
-
-    /// <summary>
-    /// Brings the table in line with the NINA profile's filter list: new names are appended in NINA's order, rows whose name is gone are removed.
-    /// There is no rename detection: a different name is a different filter and gets default settings. An empty NINA list (no filter wheel set up,
-    /// or a profile without one) changes nothing, so a blank profile never wipes the table. The synthetic current-filter row is never removed.
-    /// </summary>
-    public static Reconciliation Reconcile(IReadOnlyList<string> table, IReadOnlyList<string> wheel, string currentFilterName)
-    {
-        var names = wheel.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
-        if (names.Count == 0) return new(new(), new());
-        var have = table.ToHashSet();
-        return new(names.Where(n => !have.Contains(n)).ToList(),
-                   table.Where(n => n != currentFilterName && !names.Contains(n)).ToList());
-    }
-    /// <summary>Filters NINA lists that the table does not have yet, in NINA's order (they are appended, so existing order is never disturbed).</summary>
-    public static List<string> NewNames(IEnumerable<string> table, IEnumerable<string> wheel)
-    {
-        var have = new HashSet<string>(table);
-        return wheel.Where(n => !string.IsNullOrWhiteSpace(n) && have.Add(n)).ToList();
     }
 }

@@ -52,62 +52,12 @@ public class FlatSeekTests
     }
 
     [Fact]
-    public void OrderKeepsTheTableOrderAndReversesItInTheEvening()
+    public void RunOrderIsTheListOrderInTheMorningAndReversedInTheEvening()
     {
-        var table = new[] { "L", "B", "G", "R", "O", "H", "S" };
-        var picked = new HashSet<string> { "S", "L", "R", "Zeta" };
-        Assert.Equal(new[] { "L", "R", "S" }, FlatSeek.Order(table, picked, false));
-        Assert.Equal(new[] { "S", "R", "L" }, FlatSeek.Order(table, picked, true));
-        Assert.Empty(FlatSeek.Order(table, new HashSet<string>(), false));
-    }
-
-    [Fact]
-    public void NewNamesAreOnlyTheOnesTheTableLacks()
-    {
-        Assert.Equal(new[] { "O", "S" }, FlatSeek.NewNames(new[] { "L", "R" }, new[] { "L", "O", "R", "S", "O", " ", "" }));
-        Assert.Empty(FlatSeek.NewNames(new[] { "L" }, new[] { "L" }));
-    }
-
-    const string Cur = "(current filter)";
-
-    [Fact]
-    public void AnEmptyNinaListChangesNothing()
-    {
-        var r = FlatSeek.Reconcile(new[] { "L", "R" }, new List<string>(), Cur);
-        Assert.Empty(r.Added); Assert.Empty(r.Removed);
-        var blank = FlatSeek.Reconcile(new[] { "L" }, new[] { " ", "" }, Cur);
-        Assert.Empty(blank.Added); Assert.Empty(blank.Removed);
-    }
-
-    [Fact]
-    public void NewFiltersAreAppendedInNinasOrder()
-    {
-        var r = FlatSeek.Reconcile(new[] { "L", "R" }, new[] { "L", "R", "G", "B", "G" }, Cur);
-        Assert.Equal(new[] { "G", "B" }, r.Added);
-        Assert.Empty(r.Removed);
-    }
-
-    [Fact]
-    public void FiltersNinaNoLongerListsAreRemoved()
-    {
-        var r = FlatSeek.Reconcile(new[] { "L", "R", "G" }, new[] { "L", "G" }, Cur);
-        Assert.Equal(new[] { "R" }, r.Removed);
-        Assert.Empty(r.Added);
-    }
-
-    [Fact]
-    public void ADifferentNameInTheSameSlotIsADifferentFilter()
-    {
-        var r = FlatSeek.Reconcile(new[] { "L", "S" }, new[] { "L", "SII" }, Cur);
-        Assert.Equal(new[] { "SII" }, r.Added);
-        Assert.Equal(new[] { "S" }, r.Removed);
-    }
-
-    [Fact]
-    public void TheCurrentFilterRowIsNeverRemoved()
-    {
-        var r = FlatSeek.Reconcile(new[] { Cur, "L" }, new[] { "L", "R" }, Cur);
-        Assert.Empty(r.Removed);
-        Assert.Equal(new[] { "R" }, r.Added);
+        var rows = new[] { "L", "B", "G", "R" };
+        Assert.Equal(new[] { "L", "B", "G", "R" }, FlatSeek.RunOrder(rows, false));
+        Assert.Equal(new[] { "R", "G", "B", "L" }, FlatSeek.RunOrder(rows, true));
+        Assert.Equal(new[] { "L", "B", "G", "R" }, rows);   // the input is not modified
+        Assert.Empty(FlatSeek.RunOrder(Array.Empty<string>(), true));
     }
 }
