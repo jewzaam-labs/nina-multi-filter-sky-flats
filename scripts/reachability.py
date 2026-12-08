@@ -27,6 +27,7 @@ EXCLUDED_PREFIXES = (
     "tests/",
     "src/",
     "shots/",
+    "sequences/",
 )
 EXCLUDED_EXACT = {
     "ANALYSIS.md",
