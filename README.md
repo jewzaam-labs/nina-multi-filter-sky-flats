@@ -1,4 +1,4 @@
-﻿# nina-sky-flat-calculator
+# nina-sky-flat-calculator
 
 A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another, and does not return until each filter has its flats or the sky is past that filter.
 
@@ -6,7 +6,8 @@ A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes s
 
 ## Documentation
 
-- [User guide](docs/user-guide.md): setup, settings and behavior.
+- [User guide](docs/user-guide.md): settings and behavior.
+- [Description](docs/description.md): the text NINA shows for the plugin; copied into the build by `make sync-description`.
 - [Research](docs/research.md): twilight sky brightness and the sources for it. Earlier versions of the plugin modelled the sky; this is the background for that.
 - [Validation data](docs/validation.md): measurements from real morning flats.
 - [Changelog](CHANGELOG.md)
