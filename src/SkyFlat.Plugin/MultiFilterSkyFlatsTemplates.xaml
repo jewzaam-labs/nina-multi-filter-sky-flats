@@ -17,8 +17,7 @@
                         <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TargetPercent}" TextAlignment="Right" />
                         <TextBlock VerticalAlignment="Center" Text="tolerance %" />
                         <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TolerancePercent}" TextAlignment="Right" />
-                        <TextBlock VerticalAlignment="Center" Text="Evening (Sun setting)" />
-                        <CheckBox Margin="5,0,12,0" VerticalAlignment="Center" IsChecked="{Binding Evening}" />
+                        <ComboBox Width="170" Margin="0,0,12,0" AutomationProperties.Name="Morning or evening" ItemsSource="{Binding DirectionChoices}" DisplayMemberPath="Label" SelectedValuePath="Evening" SelectedValue="{Binding Evening}" />
                         <TextBlock VerticalAlignment="Center" Text="Dither" />
                         <CheckBox Margin="5,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Dither}" />
                     </StackPanel>

@@ -15,13 +15,13 @@ A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes s
 
 Add Multi-Filter Sky Flats to the Advanced Sequencer. The filter list and all settings live in the instruction and are saved with the sequence. The plugin stores nothing else.
 
-Settings at the top: flats per filter, histogram target and tolerance (percent), Evening, Dither.
+Settings at the top: flats per filter, histogram target and tolerance (percent), morning or evening, Dither.
 
 Each row is one filter. It has a Run switch, min and max exposure in seconds, binning, gain and offset, and Up, Down and Remove buttons. An empty gain or offset shows "(camera)" and uses the camera's setting. Turn Run off to skip a row and keep its settings.
 
 Add filter lists the filters in the NINA profile that are not in the list yet. A new row is filled once from that filter's Flat Wizard settings in the profile and does not follow later changes to the Flat Wizard. If the profile has no filters, the list offers "(current filter)", which takes flats with whatever filter is in place.
 
-The list is the morning order. With Evening on, the instruction runs it from the bottom up.
+The list is the morning order. A drop-down chooses "Morning (Sun rising)" or "Evening (Sun setting)"; for the evening the instruction runs the list from the bottom up.
 
 For each filter that is switched on, in order:
 

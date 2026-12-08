@@ -71,7 +71,7 @@ public class MultiFilterSkyFlats : SequenceItem
     }
 
     [JsonProperty] public int FlatsPerFilter { get; set; } = 15;
-    /// <summary>Evening flats (Sun setting): the list runs reversed and a filter waits while even its shortest exposure is too bright. Off = morning.</summary>
+    /// <summary>Evening flats (Sun setting): the list runs reversed and a filter waits while even its shortest exposure is too bright. False = morning (Sun rising). Chosen with a drop-down.</summary>
     [JsonProperty] public bool Evening { get; set; }
     [JsonProperty] public double TargetPercent { get; set; } = 50;
     [JsonProperty] public double TolerancePercent { get; set; } = 10;
@@ -86,6 +86,9 @@ public class MultiFilterSkyFlats : SequenceItem
     }
 
     // ---- editing the list (UI) ----
+    public record DirectionChoice(bool Evening, string Label);
+    /// <summary>The two ways the instruction can run; the saved value stays the Evening flag.</summary>
+    public IReadOnlyList<DirectionChoice> DirectionChoices { get; } = new[] { new DirectionChoice(false, "Morning (Sun rising)"), new DirectionChoice(true, "Evening (Sun setting)") };
     public IReadOnlyList<int> BinningChoices { get; } = new[] { 1, 2, 3, 4 };
     /// <summary>Profile filters (or the current-filter stand-in) not in the list yet.</summary>
     public ObservableCollection<string> AvailableFilters { get; } = new();
