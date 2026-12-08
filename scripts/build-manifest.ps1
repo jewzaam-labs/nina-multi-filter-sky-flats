@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'plugin-info.ps1')
 $text = Get-AssemblyInfoText
 function Attr($pattern) { if ($text -match $pattern) { $Matches[1] } else { $null } }
-function Meta($key) { Attr ('AssemblyMetadata\("' + $key + '",\s*"([^"]*)"\)') }
+function Meta($key) { $v = Attr ('AssemblyMetadata\("' + $key + '",\s*"((?:[^"\\]|\\.)*)"\)'); if ($v) { [regex]::Replace($v, '\\(.)', { param($m) if ($m.Groups[1].Value -eq 'n') { "`n" } else { $m.Groups[1].Value } }) } }
 function Parts($v, $what) {
     $p = $v.Split('.')
     if ($p.Count -ne 4) { throw "$what '$v' is not 4-segment" }

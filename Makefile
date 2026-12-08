@@ -3,12 +3,12 @@
 PWSH ?= powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
 PYTHON ?= python
 
-.PHONY: help check restore build-release build-package build-manifest install uninstall publish-manifest test-format test-reachability test-unit test-coverage test-manifest version-check format clean
+.PHONY: help check sync-description test-description restore build-release build-package build-manifest install uninstall publish-manifest test-format test-reachability test-unit test-coverage test-manifest version-check format clean
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*## "}; {printf "%-20s %s\n", $$1, $$2}'
 
-check: test-format test-reachability version-check test-unit test-coverage ## Run the full quality gate (default)
+check: test-format test-reachability test-description version-check test-unit test-coverage ## Run the full quality gate (default)
 	@echo check passed
 
 test-format: ## Fail if code is not formatted
@@ -22,6 +22,12 @@ test-unit: ## Build the plugin and run the unit tests
 
 test-coverage: ## Fail if SkyFlat.Core line coverage is below 90%
 	$(PWSH) -File scripts/check.ps1 -Coverage
+
+sync-description: ## Write docs/user-guide.md into the plugin's LongDescription (AssemblyInfo.cs)
+	$(PWSH) -File scripts/sync-description.ps1
+
+test-description: ## Fail if the plugin's LongDescription differs from docs/user-guide.md
+	$(PWSH) -File scripts/sync-description.ps1 -Check
 
 version-check: ## Validate the AssemblyInfo version (and that it is bumped vs origin/$BASE_REF when set)
 	$(PWSH) -File scripts/version-check.ps1

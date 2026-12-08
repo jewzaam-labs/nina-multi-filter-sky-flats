@@ -30,6 +30,8 @@ jobs:
         run: choco install make --no-progress -y
       - name: Format check
         run: make test-format
+      - name: Plugin description matches the user guide
+        run: make test-description
       - name: Version check
         env:
           BASE_REF: ${{ github.base_ref }}
