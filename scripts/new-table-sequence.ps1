@@ -4,7 +4,7 @@
 #     Wait if Sun Altitude (waits while the Sun has not reached the start altitude)
 #     Instruction set "Sky flats" with NINA's Sun altitude condition (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
 #       Sky Flats (filter table)
-# Slewing, stopping guiding/tracking and anything else is yours to add around it. Filters are the table names ticked in the instruction.
+# The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed. Filters are the table names ticked in the instruction.
 # Morning example: powershell -File scripts/new-table-sequence.ps1 -Filters L,B,G,R,O,H,S -StartAlt -6 -EndAlt 4 -Out sequences/table-flats-morning.json
 param(
     [string]$Name = 'Sky flats (filter table)',

@@ -22,7 +22,7 @@ namespace SkyFlat.Plugin;
 /// <summary>
 /// Takes sky flats for the ticked filters of the plugin's filter table, one filter after the other, and does not return until every ticked filter
 /// has its flats or has been passed by the sky. It has no Sun logic of its own: put it in an instruction set with NINA's Sun altitude loop condition
-/// (which interrupts it) and do the slew, guiding and waiting with NINA's own instructions.
+/// (which interrupts it). It does not manage pointing or tracking; use NINA's own instructions for the slew, guiding and waiting.
 /// </summary>
 [ExportMetadata("Name", "Sky Flats (filter table)")]
 [ExportMetadata("Description", "Sky flats for the ticked filters of the Sky Flat Planner filter table, in table order (reversed for the evening), retrying each filter until it succeeds or the sky has passed it")]

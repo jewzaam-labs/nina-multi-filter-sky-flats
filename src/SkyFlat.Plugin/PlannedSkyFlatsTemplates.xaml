@@ -92,7 +92,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap" Text="Runs the ticked filters in the Sky Flat Planner filter table order (reversed for the evening) and keeps going until each has its flats or the sky has passed it. Put it in an instruction set with a Sun altitude loop condition to bound it; slew, guiding and waits are yours." />
+                    <TextBlock Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap" Text="Runs the ticked filters in the Sky Flat Planner filter table order (reversed for the evening) and keeps going until each has its flats or the sky has passed it. Does not manage pointing or tracking. Bound it with a Sun altitude loop condition on the instruction set it sits in." />
                 </StackPanel>
             </nina:SequenceBlockView.SequenceItemContent>
         </nina:SequenceBlockView>
