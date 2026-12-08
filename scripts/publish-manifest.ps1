@@ -5,7 +5,7 @@
 #      (the authoritative copy: its checksum pins the released zip).
 #   2. Validates it against the vendored schema (make test-manifest).
 #   3. In your clone of nina.plugin.manifests (two remotes: isbeorn's and your fork, found by URL),
-#      syncs main, branches sky-flat-planner/<version>, adds manifests/s/Sky Flat Planner/manifest.<version>.json,
+#      syncs main, branches multi-filter-sky-flats/<version>, adds manifests/m/Multi-Filter Sky Flats/manifest.<version>.json,
 #      pushes to the fork and opens the PR (or reports the open one).
 # Clone default: ~/source/nina.plugin.manifests, override with -ManifestsRepoDir.
 param(
@@ -40,22 +40,22 @@ try {
     git fetch $up main; Check 'fetch'
     git checkout main; Check 'checkout main'
     git reset --hard "$up/main"; Check 'reset'
-    $branch = "sky-flat-planner/$ver"
+    $branch = "multi-filter-sky-flats/$ver"
     git checkout -B $branch; Check 'branch'
-    $dir = 'manifests/s/Sky Flat Planner'
+    $dir = 'manifests/m/Multi-Filter Sky Flats'
     New-Item -ItemType Directory -Force $dir | Out-Null
     $dest = Join-Path $dir "manifest.$ver.json"
     Copy-Item $manifest $dest -Force
     git add -- $dest; Check 'add'
     if (-not (git diff --staged --name-only)) { 'Already in upstream; nothing to submit.'; return }
-    git commit -m "Add Sky Flat Planner $ver"; Check 'commit'
+    git commit -m "Add Multi-Filter Sky Flats $ver"; Check 'commit'
     git push --force-with-lease $fork $branch; Check 'push'
     $head = "${forkOwner}:${branch}"
     $open = gh pr list --repo $UpstreamRepo --head $head --json url --jq '.[0].url'
     if ($open) { "PR already open: $open" }
     else {
-        gh pr create --repo $UpstreamRepo --head $head --base main --title "Add Sky Flat Planner $ver" `
-            --body "Sky Flat Planner $ver ([release](https://github.com/$Repo/releases/tag/$ver)): predicts per filter when a sky-flat window opens and closes from the Sun's elevation, and adds a sequencer instruction that takes the flats in that order."
+        gh pr create --repo $UpstreamRepo --head $head --base main --title "Add Multi-Filter Sky Flats $ver" `
+            --body "Multi-Filter Sky Flats $ver ([release](https://github.com/$Repo/releases/tag/$ver)): a sequencer instruction that takes sky flats for an ordered list of filters, retrying each until it has its flats or the sky has passed it. It does not manage pointing or tracking."
         Check 'open PR'
     }
 } finally { Pop-Location }

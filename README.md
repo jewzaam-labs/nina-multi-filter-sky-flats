@@ -13,7 +13,7 @@ NINA plugin for sky flats with several filters: one sequencer instruction, **Mul
 
 ## How it works
 
-One sequencer instruction, **Multi-Filter Sky Flats** (category "Sky Flat Planner"). It holds an ordered list of filters, and everything it needs is in the instruction and saved in the sequence:
+One sequencer instruction, **Multi-Filter Sky Flats** (category "Multi-Filter Sky Flats"). It holds an ordered list of filters, and everything it needs is in the instruction and saved in the sequence:
 
 - **Settings:** flats per filter, histogram target and tolerance, Evening, Dither.
 - **One row per filter:** Run on/off, min and max exposure, binning (1x1 to 4x4), gain and offset (a greyed "(camera)" means the camera's own setting), Up, Down and Remove. Switch a row off to skip it and keep its settings; Remove deletes it.
@@ -28,7 +28,7 @@ For each filter that is switched on, in order:
 It does **not** manage pointing or tracking and has no Sun logic. Bound it with NINA's own "Loop until Sun Altitude" condition on the instruction set it sits in: NINA checks that condition every few seconds and cancels the running instruction when it fails. Precede it with "Wait if Sun Altitude" and your own slew, guiding and tracking steps. A filter in the list that is no longer in the NINA wheel list fails the instruction at the start with its name. `sequences/multi-filter-flats-morning.json` shows the nesting and `scripts/new-table-sequence.ps1` writes others (`-Evening` for the evening, rows as `Name:min:max:bin:on`). `sequences/c9e-sky-flat-test-native.json` is a morning data-collection sequence using only NINA's own instructions (no plugin); `scripts/new-native-test-sequence.ps1` writes others.
 ## Installation
 
-Requires NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Sky Flat Planner`. From a clone, close NINA and run `make install` (`make uninstall` removes it).
+Requires NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`. From a clone, close NINA and run `make install` (`make uninstall` removes it).
 
 ## Releasing
 

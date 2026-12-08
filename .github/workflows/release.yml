@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.ver.outputs.version }}
         run: |
-          gh release create "$VER" "SkyFlat.Plugin.$VER.zip" manifest.json --target "$GITHUB_SHA" --title "Sky Flat Planner $VER" --generate-notes
+          gh release create "$VER" "SkyFlat.Plugin.$VER.zip" manifest.json --target "$GITHUB_SHA" --title "Multi-Filter Sky Flats $VER" --generate-notes
           curl -fsIL "https://github.com/$GITHUB_REPOSITORY/releases/download/$VER/SkyFlat.Plugin.$VER.zip" >/dev/null

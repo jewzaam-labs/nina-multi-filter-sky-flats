@@ -2,7 +2,7 @@
 # Copies the ship list to NINA's per-user plugin folder. NINA must be closed (it locks the DLLs).
 param(
     [string]$SourceDir,
-    [string]$Dest = (Join-Path $env:LOCALAPPDATA 'NINA\Plugins\3.0.0\Sky Flat Planner')
+    [string]$Dest = (Join-Path $env:LOCALAPPDATA 'NINA\Plugins\3.0.0\Multi-Filter Sky Flats')
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

@@ -1,6 +1,6 @@
 # CLAUDE.md - nina-sky-flat-calculator
 
-NINA plugin "Sky Flat Planner": one sequencer instruction, **Multi-Filter Sky Flats**, holding an ordered list of filters (each with its own exposure limits, binning, gain and offset) that takes flats for them in order, retrying each until it has its flats or the sky has passed it. Overview and install: [README.md](README.md). Reference: [docs/research.md](docs/research.md), [docs/validation.md](docs/validation.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
+NINA plugin "Multi-Filter Sky Flats" (installs as `Multi-Filter Sky Flats`): one sequencer instruction, **Multi-Filter Sky Flats**, holding an ordered list of filters (each with its own exposure limits, binning, gain and offset) that takes flats for them in order, retrying each until it has its flats or the sky has passed it. Overview and install: [README.md](README.md). Reference: [docs/research.md](docs/research.md), [docs/validation.md](docs/validation.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 - Upstream: https://github.com/jewzaam/nina-sky-flat-calculator (Apache-2.0, chosen by the owner). Work goes through the fork `thelenorith/nina-sky-flat-calculator` and PRs.

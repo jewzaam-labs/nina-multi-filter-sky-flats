@@ -29,7 +29,7 @@ namespace SkyFlat.Plugin;
 [ExportMetadata("Name", "Multi-Filter Sky Flats")]
 [ExportMetadata("Description", "Sky flats for a list of filters in order (reversed for the evening), retrying each filter until it has its flats or the sky has passed it")]
 [ExportMetadata("Icon", "FlatWizardSVG")]
-[ExportMetadata("Category", "Sky Flat Planner")]
+[ExportMetadata("Category", "Multi-Filter Sky Flats")]
 [Export(typeof(ISequenceItem))]
 [JsonObject(MemberSerialization.OptIn)]
 public class MultiFilterSkyFlats : SequenceItem
@@ -148,19 +148,28 @@ public class MultiFilterSkyFlats : SequenceItem
 
         var wheelFilters = ProfileFilters();
         var infos = new Dictionary<string, FilterInfo>();
+        var skipped = new List<string>();
         bool useCurrent = order.All(r => r.Name == FilterFlatRow.CurrentFilterName);
         if (!useCurrent)
         {
             if (order.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: the current-filter row cannot be mixed with named filters");
             if (!filterWheel.GetInfo().Connected) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: connect the filter wheel");
-            var missing = order.Where(r => wheelFilters.All(f => f.Name != r.Name)).Select(r => r.Name).ToList();
-            if (missing.Count > 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", missing) + " (remove the row or fix the name)");
+            // A filter that is not in the wheel list is skipped with a warning; the others still run.
+            skipped = order.Where(r => wheelFilters.All(f => f.Name != r.Name)).Select(r => r.Name).ToList();
+            if (skipped.Count > 0)
+            {
+                Logger.Warning("SkyFlat: skipping filters that are not in the NINA filter wheel list: " + string.Join(", ", skipped));
+                Notification.ShowWarning("Multi-Filter Sky Flats: skipping filters not in the NINA filter wheel list: " + string.Join(", ", skipped));
+                order = order.Where(r => !skipped.Contains(r.Name)).ToList();
+                if (order.Count == 0) throw new SequenceItemSkippedException("Multi-Filter Sky Flats: none of the filters are in the NINA filter wheel list, nothing to do");
+            }
             foreach (var r in order) infos[r.Name] = wheelFilters.First(f => f.Name == r.Name);
         }
         else Logger.Info("SkyFlat: using the current filter, no filter changes");
 
         Logger.Info($"SkyFlat: multi-filter run, {(Evening ? "evening" : "morning")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
         var results = order.ToDictionary(r => r.Name, _ => "not reached");
+        foreach (var s in skipped) results[s] = "skipped (not in the NINA filter wheel list)";
         try
         {
             foreach (var r in order) results[r.Name] = await SeekFilter(r, infos.GetValueOrDefault(r.Name), progress, token);

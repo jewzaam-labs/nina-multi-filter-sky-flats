@@ -2,10 +2,10 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("Sky Flat Planner")]
+[assembly: AssemblyTitle("Multi-Filter Sky Flats")]
 [assembly: AssemblyDescription("One sequencer instruction that takes sky flats for a list of filters in order, retrying each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions.")]
 [assembly: AssemblyCompany("jewzaam")]
-[assembly: AssemblyProduct("Sky Flat Planner")]
+[assembly: AssemblyProduct("Multi-Filter Sky Flats")]
 [assembly: AssemblyCopyright("Copyright 2026")]
 [assembly: ComVisible(false)]
 [assembly: Guid("5d0c7e1a-3b94-4c2f-8a6e-91f4b7c2d305")]
