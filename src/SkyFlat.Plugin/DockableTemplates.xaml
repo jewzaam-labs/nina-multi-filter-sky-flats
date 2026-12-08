@@ -13,71 +13,7 @@
     <DataTemplate x:Key="SkyFlat.Plugin.SkyFlatDockable_Dockable">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="6">
             <StackPanel DataContext="{Binding Model}" MinWidth="560">
-                <TextBlock Text="{Binding OpticsText}" TextWrapping="Wrap" AutomationProperties.AutomationId="SfOptics" />
-                <WrapPanel Margin="0,6">
-                    <TextBlock Text="Focal ratio (0 = profile)" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding FocalRatio}" AutomationProperties.AutomationId="SfFocalRatio" />
-                    <TextBlock Text="Pixel um (x binning)" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding PixelUm}" AutomationProperties.AutomationId="SfPixel" />
-                    <TextBlock Text="Throughput" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding Throughput}" AutomationProperties.AutomationId="SfThroughput" />
-                    <TextBlock Text="Gain" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding Gain}" AutomationProperties.AutomationId="SfGain" />
-                    <TextBlock Text="Target %" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding FillPercent}" AutomationProperties.AutomationId="SfFill" />
-                    <TextBlock Text="Min s" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding MinExposure}" AutomationProperties.AutomationId="SfMinExp" />
-                    <TextBlock Text="Max s" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding MaxExposure}" AutomationProperties.AutomationId="SfMaxExp" />
-                    <TextBlock Text="Sky offset mag" VerticalAlignment="Center" />
-                    <TextBox Width="50" Margin="4,0,12,0" Text="{Binding SkyOffsetMag}" AutomationProperties.AutomationId="SfOffset" />
-                </WrapPanel>
-                <WrapPanel Margin="0,0,0,6">
-                    <TextBlock Text="Site lat (blank = profile)" VerticalAlignment="Center" />
-                    <TextBox Width="70" Margin="4,0,12,0" Text="{Binding Lat}" AutomationProperties.AutomationId="SfLat" />
-                    <TextBlock Text="lon" VerticalAlignment="Center" />
-                    <TextBox Width="70" Margin="4,0,12,0" Text="{Binding Lon}" AutomationProperties.AutomationId="SfLon" />
-                    <TextBlock Text="elevation m" VerticalAlignment="Center" />
-                    <TextBox Width="60" Margin="4,0,0,0" Text="{Binding ElevM}" AutomationProperties.AutomationId="SfElev" />
-                </WrapPanel>
-                <WrapPanel Margin="0,0,0,6">
-                    <TextBlock Text="Run plan: flats per filter" VerticalAlignment="Center" />
-                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FlatsPerFilter}" AutomationProperties.AutomationId="SfFlats" />
-                    <TextBlock Text="filter change s" VerticalAlignment="Center" />
-                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FilterChangeSeconds}" AutomationProperties.AutomationId="SfChange" />
-                    <TextBlock Text="focus move s" VerticalAlignment="Center" />
-                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding FocusSeconds}" AutomationProperties.AutomationId="SfFocus" />
-                    <TextBlock Text="download s" VerticalAlignment="Center" />
-                    <TextBox Width="40" Margin="4,0,12,0" Text="{Binding DownloadSeconds}" AutomationProperties.AutomationId="SfDownload" />
-                    <TextBlock Text="trial frames" VerticalAlignment="Center" />
-                    <TextBox Width="40" Margin="4,0,0,0" Text="{Binding TrialFrames}" AutomationProperties.AutomationId="SfTrial" />
-                </WrapPanel>
-                <TextBlock Text="Filters: pick the type; narrowband also needs the width (nm). Optional Sun from/to overrides the model window for that filter (Sun elevation in degrees, blank = model)." FontWeight="Bold" />
-                <ItemsControl ItemsSource="{Binding Filters}" AutomationProperties.AutomationId="SfFilters">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="0,2">
-                                <TextBlock Text="In plan" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" IsChecked="{Binding InPlan}" AutomationProperties.Name="In plan" />
-                                <TextBox Width="90" Text="{Binding Name}" AutomationProperties.Name="Filter name" />
-                                <ComboBox Width="170" Margin="6,0" AutomationProperties.Name="Filter type"
-                                          ItemsSource="{Binding DataContext.KindChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                          DisplayMemberPath="Label" SelectedValuePath="Kind" SelectedValue="{Binding Kind}" />
-                                <ComboBox Width="80" Margin="0,0,6,0" AutomationProperties.Name="Width nm" IsEnabled="{Binding HasWidth}"
-                                          ItemsSource="{Binding DataContext.WidthChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                          ItemStringFormat="{}{0} nm" SelectedItem="{Binding WidthNm}" />
-                                <TextBlock Text="Sun from" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Optional: Sun elevation where this filter's window opens (the higher Sun). Blank = from the sky model." />
-                                <TextBox Width="42" Margin="0,0,6,0" Text="{Binding OpenElevation, TargetNullValue=''}" AutomationProperties.Name="Open elevation" />
-                                <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Optional: Sun elevation where it closes (the lower Sun). Blank = from the sky model." />
-                                <TextBox Width="42" Margin="0,0,8,0" Text="{Binding CloseElevation, TargetNullValue=''}" AutomationProperties.Name="Close elevation" />
-                                <TextBlock Text="Exposure x" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Correction for this filter on this rig: measured exposure divided by the model exposure. 1 = the model as is (calibrated on an ASI2600MM). See docs/validation.md for measured values for other cameras." />
-                                <TextBox Width="42" Margin="0,0,8,0" Text="{Binding ExposureFactor}" AutomationProperties.Name="Exposure factor" />
-                                <Button Content="Remove" Padding="6,0" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="Filter table (for the Sky Flats (filter table) instruction): the order is the MORNING order, the evening runs it reversed. New filters in NINA are appended with default settings. Gain/Offset blank = camera default. Min 0 is fine." FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,2" />
+                <TextBlock Text="Filter table for the Multi-Filter Sky Flats instruction. The order is the MORNING order; the evening runs it reversed. Filters NINA gains are appended with default settings. Gain/Offset blank = camera default. Min 0 is fine." FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,4" />
                 <ItemsControl ItemsSource="{Binding FlatRows}" AutomationProperties.AutomationId="SfFlatRows">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -100,16 +36,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Margin="0,6">
-                    <Button Content="Add filter" Command="{Binding AddCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfAdd" />
-                    <Button Content="Measure filter change time" Command="{Binding MeasureCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfMeasure" ToolTip="Changes through every filter in the NINA wheel twice and stores the slowest time. Needs the filter wheel connected." />
-                    <Button Content="Import names from NINA profile" Command="{Binding ImportCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfImport" />
-                    <Button Content="Recalculate" Command="{Binding RefreshCommand}" Padding="8,2" AutomationProperties.AutomationId="SfRefresh" />
-                </StackPanel>
-                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4" AutomationProperties.AutomationId="SfStatus" />
-                <TextBlock Text="{Binding TableText}" FontFamily="Consolas" Margin="0,2,0,8" AutomationProperties.AutomationId="SfTable" />
-                <TextBlock Text="Run plan" FontWeight="Bold" />
-                <TextBlock Text="{Binding RunPlanText}" FontFamily="Consolas" Margin="0,2,0,8" AutomationProperties.AutomationId="SfRunPlan" />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

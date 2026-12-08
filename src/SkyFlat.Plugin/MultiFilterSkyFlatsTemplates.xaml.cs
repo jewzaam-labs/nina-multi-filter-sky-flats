@@ -5,7 +5,7 @@ using System.Windows;
 namespace SkyFlat.Plugin;
 
 [Export(typeof(ResourceDictionary))]
-public partial class PlannedSkyFlatsTemplates : ResourceDictionary
+public partial class MultiFilterSkyFlatsTemplates : ResourceDictionary
 {
-    public PlannedSkyFlatsTemplates() { InitializeComponent(); }
+    public MultiFilterSkyFlatsTemplates() { InitializeComponent(); }
 }

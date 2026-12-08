@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("Sky Flat Planner")]
-[assembly: AssemblyDescription("Predicts, from the Sun's elevation alone, when each filter's sky-flat window opens and closes for your optics and camera.")]
+[assembly: AssemblyDescription("Takes sky flats for several filters in a configured order, retrying each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions.")]
 [assembly: AssemblyCompany("jewzaam")]
 [assembly: AssemblyProduct("Sky Flat Planner")]
 [assembly: AssemblyCopyright("Copyright 2026")]
@@ -18,4 +18,4 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("Homepage", "https://github.com/jewzaam/nina-sky-flat-calculator")]
 [assembly: AssemblyMetadata("ChangelogURL", "https://github.com/jewzaam/nina-sky-flat-calculator/blob/main/CHANGELOG.md")]
 [assembly: AssemblyMetadata("Tags", "Flats,Sky flats,Twilight")]
-[assembly: AssemblyMetadata("LongDescription", "Estimates, from the Sun elevation alone, when each filter's twilight sky-flat window opens and closes for your telescope, camera and filters, so you do not have to learn it over many mornings. A dockable panel shows the windows and a simulated run plan; the Planned Sky Flats sequencer instruction waits on the Sun, changes filters in the right order and takes the flats with NINA's own Sky Flat, and has a test mode that records how your sky behaves. Needs no data to start.")]
+[assembly: AssemblyMetadata("LongDescription", "A table of your filters (order, min/max exposure, binning, gain and offset) and one sequencer instruction, Multi-Filter Sky Flats, that takes the ticked filters in that order (reversed for the evening) with NINA's own Sky Flat. It retries each filter until it has its flats or the sky has passed it, so it can sit in an instruction set bounded by NINA's Sun altitude loop condition. It does not manage pointing or tracking.")]

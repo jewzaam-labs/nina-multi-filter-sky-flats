@@ -9,7 +9,7 @@ namespace SkyFlat.Plugin;
 [Export(typeof(NINA.Equipment.Interfaces.ViewModel.IDockableVM))]
 public class SkyFlatDockable : DockableVM
 {
-    public PlannerViewModel Model { get; }
+    public FlatTableViewModel Model { get; }
 
     [ImportingConstructor]
     public SkyFlatDockable(IProfileService profileService) : base(profileService)

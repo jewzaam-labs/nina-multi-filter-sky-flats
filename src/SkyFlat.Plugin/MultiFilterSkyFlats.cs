@@ -24,13 +24,13 @@ namespace SkyFlat.Plugin;
 /// has its flats or has been passed by the sky. It has no Sun logic of its own: put it in an instruction set with NINA's Sun altitude loop condition
 /// (which interrupts it). It does not manage pointing or tracking; use NINA's own instructions for the slew, guiding and waiting.
 /// </summary>
-[ExportMetadata("Name", "Sky Flats (filter table)")]
+[ExportMetadata("Name", "Multi-Filter Sky Flats")]
 [ExportMetadata("Description", "Sky flats for the ticked filters of the Sky Flat Planner filter table, in table order (reversed for the evening), retrying each filter until it succeeds or the sky has passed it")]
 [ExportMetadata("Icon", "FlatWizardSVG")]
 [ExportMetadata("Category", "Sky Flat Planner")]
 [Export(typeof(ISequenceItem))]
 [JsonObject(MemberSerialization.OptIn)]
-public class TableSkyFlats : SequenceItem
+public class MultiFilterSkyFlats : SequenceItem
 {
     /// <summary>Pause between readiness frames while the sky is not ready for a filter yet.</summary>
     const int NotYetSeconds = 10;
@@ -49,19 +49,19 @@ public class TableSkyFlats : SequenceItem
     bool syncing;
 
     [ImportingConstructor]
-    public TableSkyFlats(IProfileService profileService, ICameraMediator cameraMediator, ITelescopeMediator telescopeMediator,
+    public MultiFilterSkyFlats(IProfileService profileService, ICameraMediator cameraMediator, ITelescopeMediator telescopeMediator,
                          IImagingMediator imagingMediator, IImageSaveMediator imageSaveMediator, IImageHistoryVM imageHistoryVM,
                          IFilterWheelMediator filterWheelMediator, ITwilightCalculator twilightCalculator)
     {
         profile = profileService; camera = cameraMediator; telescope = telescopeMediator; imaging = imagingMediator;
         imageSave = imageSaveMediator; imageHistory = imageHistoryVM; filterWheel = filterWheelMediator; twilight = twilightCalculator;
         Choices = new ObservableCollection<FilterChoice>();
-        SkyFlatPlugin.GetModel(profile).RegisterTable(this);
+        SkyFlatPlugin.GetModel(profile).Register(this);
         RebuildChoices();
-        Logger.Info("SkyFlat: Sky Flats (filter table) instruction created");
+        Logger.Info("SkyFlat: Multi-Filter Sky Flats instruction created");
     }
 
-    public TableSkyFlats(TableSkyFlats c) : this(c.profile, c.camera, c.telescope, c.imaging, c.imageSave, c.imageHistory, c.filterWheel, c.twilight)
+    public MultiFilterSkyFlats(MultiFilterSkyFlats c) : this(c.profile, c.camera, c.telescope, c.imaging, c.imageSave, c.imageHistory, c.filterWheel, c.twilight)
     {
         CopyMetaData(c);
         FlatsPerFilter = c.FlatsPerFilter; Evening = c.Evening; TargetPercent = c.TargetPercent; TolerancePercent = c.TolerancePercent; Dither = c.Dither;
@@ -114,9 +114,9 @@ public class TableSkyFlats : SequenceItem
 
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        if (FlatsPerFilter < 1 || FlatsPerFilter > 500) throw new SequenceEntityFailedException("Sky Flats (filter table): flats per filter must be 1 to 500");
+        if (FlatsPerFilter < 1 || FlatsPerFilter > 500) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: flats per filter must be 1 to 500");
         if (!(TargetPercent >= 5 && TargetPercent <= 95 && TolerancePercent >= 1 && TolerancePercent <= 50))
-            throw new SequenceEntityFailedException("Sky Flats (filter table): target must be 5-95 % and tolerance 1-50 %");
+            throw new SequenceEntityFailedException("Multi-Filter Sky Flats: target must be 5-95 % and tolerance 1-50 %");
         var model = SkyFlatPlugin.GetModel(profile);
         var rows = model.FlatRowsSnapshot().GroupBy(r => r.Name).ToDictionary(g => g.Key, g => g.First());
 
@@ -126,9 +126,9 @@ public class TableSkyFlats : SequenceItem
         if (wheel)
         {
             order = FlatSeek.Order(model.FlatRowsSnapshot().Select(r => r.Name), selected, Evening);
-            if (order.Count == 0) throw new SequenceEntityFailedException("Sky Flats (filter table): tick at least one filter of the table");
+            if (order.Count == 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: tick at least one filter of the table");
             var missing = order.Where(n => wheelFilters.All(f => f.Name != n)).ToList();
-            if (missing.Count > 0) throw new SequenceEntityFailedException("Sky Flats (filter table): not in the NINA filter wheel list: " + string.Join(", ", missing));
+            if (missing.Count > 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: not in the NINA filter wheel list: " + string.Join(", ", missing));
         }
         else
         {
@@ -139,7 +139,7 @@ public class TableSkyFlats : SequenceItem
         {
             var r = rows.TryGetValue(n, out var row) ? row : new FlatRow { Name = n };
             if (!(r.MinExposure >= 0 && r.MaxExposure > r.MinExposure && r.Binning >= 1 && r.Binning <= 4))
-                throw new SequenceEntityFailedException($"Sky Flats (filter table): check {n} in the table (max exposure must exceed min, binning 1-4)");
+                throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: check {n} in the table (max exposure must exceed min, binning 1-4)");
         }
 
         Logger.Info($"SkyFlat: filter table run, {(Evening ? "evening" : "morning")}, order: {string.Join(", ", order)}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
@@ -159,7 +159,7 @@ public class TableSkyFlats : SequenceItem
             var left = results.Where(kv => kv.Value == "not reached").Select(kv => kv.Key).ToList();
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
         }
-        if (results.Values.All(v => v.StartsWith("passed"))) throw new SequenceEntityFailedException("Sky Flats (filter table): every ticked filter was already passed by the sky, no flats were taken");
+        if (results.Values.All(v => v.StartsWith("passed"))) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: every ticked filter was already passed by the sky, no flats were taken");
     }
 
     /// <summary>Retries one filter until it has its flats or the sky has passed it; the surrounding Sun altitude condition ends it from outside.</summary>
@@ -210,7 +210,7 @@ public class TableSkyFlats : SequenceItem
             double adu = flat.DeterminedHistogramADU;
             if (!(adu > 0))
             {
-                if (++blind >= MaxBlindAttempts) throw new SequenceEntityFailedException($"Sky Flats (filter table): {r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
+                if (++blind >= MaxBlindAttempts) throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: {r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
                 continue;
             }
@@ -240,7 +240,7 @@ public class TableSkyFlats : SequenceItem
         return (FlatSeek.Classify(stats.Mean, bits, target, tol), bits, stats.Mean);
     }
 
-    public override object Clone() => new TableSkyFlats(this);
+    public override object Clone() => new MultiFilterSkyFlats(this);
 
-    public override string ToString() => $"Category: {Category}, Item: {nameof(TableSkyFlats)}, Filters: {string.Join(",", selected)}, Flats: {FlatsPerFilter}, Evening: {Evening}";
+    public override string ToString() => $"Category: {Category}, Item: {nameof(MultiFilterSkyFlats)}, Filters: {string.Join(",", selected)}, Flats: {FlatsPerFilter}, Evening: {Evening}";
 }

@@ -2,24 +2,23 @@
 using System.ComponentModel.Composition;
 using NINA.Plugin;
 using NINA.Plugin.Interfaces;
-using NINA.Equipment.Interfaces.Mediator;
 using NINA.Profile.Interfaces;
 
 namespace SkyFlat.Plugin;
 
-/// <summary>Plugin manifest. Owns the view model shared by the dockable panel.</summary>
+/// <summary>Plugin manifest. Owns the filter table view model shared by the dockable panel and the instruction.</summary>
 [Export(typeof(IPluginManifest))]
 public class SkyFlatPlugin : PluginBase
 {
-    static PlannerViewModel model;
+    static FlatTableViewModel model;
     static readonly object gate = new();
-    /// <summary>Shared by the manifest and the dockable, whichever MEF builds first.</summary>
-    public static PlannerViewModel GetModel(IProfileService ps) { lock (gate) return model ??= new PlannerViewModel(ps); }
+    /// <summary>Shared by the manifest, the dockable and the instruction (separate MEF containers), whichever builds first.</summary>
+    public static FlatTableViewModel GetModel(IProfileService ps) { lock (gate) return model ??= new FlatTableViewModel(ps); }
 
     [ImportingConstructor]
-    public SkyFlatPlugin(IProfileService profileService, IFilterWheelMediator filterWheelMediator)
+    public SkyFlatPlugin(IProfileService profileService)
     {
-        GetModel(profileService).Wheel = filterWheelMediator;
+        GetModel(profileService);
     }
 
     public override Task Teardown()

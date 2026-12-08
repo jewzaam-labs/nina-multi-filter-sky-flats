@@ -1,5 +1,8 @@
 # Validation data
 
+> Sections 1 to 6 validate the sky model that earlier versions of the plugin had (git tag `archive/sky-model`). Section 7 is the C9E morning test that led to the current design.
+
+
 ## 1. Real twilight flats from the user's NINA logs (2026-12-06)
 
 Source: 470 NINA logs (2023-2026, two machines) from the drop, plus the 14 NINA profiles for the rig details. Method: every "Found exposure time at X s with histogram ADU A" event was paired with the filter and rig from the saved-file path that follows it (`...\FLAT\<telescope>+<camera>\...\FILTER_<name>_EXP_...`), the focal length from the plate-solve lines, and the Sun altitude computed with this repo's `Sun` code for the user's site and US Eastern time (checked against NINA's own `CurrentSunAltitude` in 2 458 wait events: median difference -0.1 degrees, 80 % within about 0.2). Only ASI2600MM events with the Sun between -8 and +8 degrees were used: **252 frames on 28 nights, mostly mornings** (C8 EdgeHD at f/7 and f/10, one C8 at f/6.3, one C9 EdgeHD, one SQA55). Raw logs are not in the repo (private); the aggregates below and the median rows in `KnownGoodSequenceTests` are.
@@ -108,3 +111,11 @@ Real/model medians with the calibrated model, split by time of day (evening = af
 | AP26CC | narrowband | 3.43 (17, 14) | 2.33 (18, 4) |
 
 The ASI2600MM shows no evening/morning difference in broadband and +24 % in narrowband, but that rests on 3 evening nights. The AP26CC differs in opposite directions for broadband (-30 %) and narrowband (+47 %), which points to a Sun-altitude or filter mix effect rather than a darker evening sky. There is not enough evening data to justify separate dusk and dawn calibration, so the planner uses one. What does differ is already structural (order reversed, window direction, Ha/SII reaching the horizon in the morning, a window closing as the sky darkens in the evening). Test mode now records `dusk` or `dawn` in each row, so a dusk test and a dawn test will show whether a separate factor is needed.
+## 7. C9E morning test, 2026-12-08 (NINA log, native test sequence)
+
+Rig: C9E f/10, ASI2600MM, Baader L R, 3.5/4/4 nm H O S. Morning, Sun rising, one NINA Sky Flat per filter per 0.5 degree step.
+
+- The first waits ran with the wrong comparator and passed at once, so L was probed every ~3.8 minutes from Sun -18 to -6 degrees (about 18 probes, all "sky is too dim"). Waits were corrected at 06:46 (Sun -5.5) and the first L flat came at 06:51 (Sun -4.7). A failed NINA Sky Flat search is 20 bisection frames (about 11.7 s each at a 10 s limit) and never stops early at the maximum exposure; this is why the plugin takes one readiness frame first.
+- Windows found (Sun altitude): L -4.70 to -3.33 (exposure 5.0 to 1.03 s; the L maximum was 5 s early on, so it opens earlier), R -4.05 to -1.54 (4.8 to 1.0 s), O -1.46 to +0.42 (3.7 to 10 s), H +0.26 to +5.4 (5.5 to 10 s), S -0.11 to +5.4 (5.5 to 10 s). B and G were not part of this run.
+- Against the earlier sky model (real exposure / model exposure, medians): L 0.81, R 0.71, O 1.02, S 0.86, H 0.93, within about 30 percent with no re-tuning; narrowband fell from about 1.0 near 0 degrees to about 0.8 at +5 degrees.
+- NINA's Sun altitude loop condition interrupted a running instruction in a separate test (a 600 s wait was cancelled when the Sun crossed the threshold, checked every 5 s).
