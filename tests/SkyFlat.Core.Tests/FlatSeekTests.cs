@@ -52,12 +52,10 @@ public class FlatSeekTests
     }
 
     [Fact]
-    public void RunOrderIsTheListOrderInTheMorningAndReversedInTheEvening()
+    public void TheSunIsSettingWhenItIsLowerLaterThanNow()
     {
-        var rows = new[] { "L", "B", "G", "R" };
-        Assert.Equal(new[] { "L", "B", "G", "R" }, FlatSeek.RunOrder(rows, false));
-        Assert.Equal(new[] { "R", "G", "B", "L" }, FlatSeek.RunOrder(rows, true));
-        Assert.Equal(new[] { "L", "B", "G", "R" }, rows);   // the input is not modified
-        Assert.Empty(FlatSeek.RunOrder(Array.Empty<string>(), true));
+        Assert.True(FlatSeek.IsSunSetting(-3, -4));
+        Assert.False(FlatSeek.IsSunSetting(-4, -3));
+        Assert.False(FlatSeek.IsSunSetting(-4, -4));
     }
 }

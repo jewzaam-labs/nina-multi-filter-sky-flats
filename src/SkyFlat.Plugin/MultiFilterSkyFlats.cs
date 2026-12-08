@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Windows.Input;
 using Newtonsoft.Json;
+using NINA.Astrometry;
 using NINA.Astrometry.Interfaces;
 using NINA.Core.Model;
 using NINA.Core.Model.Equipment;
@@ -21,13 +22,13 @@ using NinaSkyFlat = NINA.Sequencer.SequenceItem.FlatDevice.SkyFlat;
 namespace SkyFlat.Plugin;
 
 /// <summary>
-/// Takes sky flats for a list of filters, in list order (reversed for the evening), and does not return until each enabled filter has its flats
+/// Takes sky flats for a list of filters, in list order, and does not return until each enabled filter has its flats
 /// or the sky has passed it. The list, with each filter's exposure limits, binning, gain and offset, is part of the instruction and saved in the sequence.
 /// It has no Sun logic and does not manage pointing or tracking: put it in an instruction set with NINA's Sun altitude loop condition
 /// (which interrupts it).
 /// </summary>
 [ExportMetadata("Name", "Multi-Filter Sky Flats")]
-[ExportMetadata("Description", "Sky flats for a list of filters in order (reversed for the evening), retrying each filter until it has its flats or the sky has passed it")]
+[ExportMetadata("Description", "Sky flats for a list of filters in list order, retrying each filter until it has its flats or the sky has passed it")]
 [ExportMetadata("Icon", "FlatWizardSVG")]
 [ExportMetadata("Category", "Multi-Filter Sky Flats")]
 [Export(typeof(ISequenceItem))]
@@ -48,6 +49,8 @@ public class MultiFilterSkyFlats : SequenceItem
     readonly IFilterWheelMediator filterWheel;
     readonly ITwilightCalculator twilight;
     ObservableCollection<FilterFlatRow> filters = new();
+    /// <summary>Set at the start of a run from the Sun's altitude trend: which side of the sky "not ready yet" and "passed" are on.</summary>
+    bool sunSetting;
 
     [ImportingConstructor]
     public MultiFilterSkyFlats(IProfileService profileService, ICameraMediator cameraMediator, ITelescopeMediator telescopeMediator,
@@ -66,13 +69,11 @@ public class MultiFilterSkyFlats : SequenceItem
     public MultiFilterSkyFlats(MultiFilterSkyFlats c) : this(c.profile, c.camera, c.telescope, c.imaging, c.imageSave, c.imageHistory, c.filterWheel, c.twilight)
     {
         CopyMetaData(c);
-        FlatsPerFilter = c.FlatsPerFilter; Evening = c.Evening; TargetPercent = c.TargetPercent; TolerancePercent = c.TolerancePercent; Dither = c.Dither;
+        FlatsPerFilter = c.FlatsPerFilter; TargetPercent = c.TargetPercent; TolerancePercent = c.TolerancePercent; Dither = c.Dither;
         Filters = new ObservableCollection<FilterFlatRow>(c.Filters.Select(r => r.Copy()));
     }
 
     [JsonProperty] public int FlatsPerFilter { get; set; } = 15;
-    /// <summary>Evening flats (Sun setting): the list runs reversed and a filter waits while even its shortest exposure is too bright. False = morning (Sun rising). Chosen with a drop-down.</summary>
-    [JsonProperty] public bool Evening { get; set; }
     [JsonProperty] public double TargetPercent { get; set; } = 50;
     [JsonProperty] public double TolerancePercent { get; set; } = 10;
     [JsonProperty] public bool Dither { get; set; }
@@ -86,9 +87,6 @@ public class MultiFilterSkyFlats : SequenceItem
     }
 
     // ---- editing the list (UI) ----
-    public record DirectionChoice(bool Evening, string Label);
-    /// <summary>The two ways the instruction can run; the saved value stays the Evening flag.</summary>
-    public IReadOnlyList<DirectionChoice> DirectionChoices { get; } = new[] { new DirectionChoice(false, "Morning (Sun rising)"), new DirectionChoice(true, "Evening (Sun setting)") };
     public IReadOnlyList<int> BinningChoices { get; } = new[] { 1, 2, 3, 4 };
     /// <summary>Profile filters (or the current-filter stand-in) not in the list yet.</summary>
     public ObservableCollection<string> AvailableFilters { get; } = new();
@@ -144,8 +142,9 @@ public class MultiFilterSkyFlats : SequenceItem
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         ValidateSettings();
+        sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
-        Logger.Info($"SkyFlat: multi-filter run, {(Evening ? "evening" : "morning")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
+        Logger.Info($"SkyFlat: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
         var results = order.ToDictionary(r => r.Name, _ => new Result(State.NotReached, "not reached"));
         foreach (var s in skipped) results[s] = new Result(State.Skipped, "skipped (not in the NINA filter wheel list)");
         try
@@ -159,6 +158,15 @@ public class MultiFilterSkyFlats : SequenceItem
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
         }
         if (results.Values.All(v => v.State == State.Passed)) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: every filter was already passed by the sky, no flats were taken");
+    }
+
+    /// <summary>Sun rising or setting, from NINA's own Sun altitude now and in five minutes at the profile's site.</summary>
+    bool IsSunSetting()
+    {
+        var site = profile.ActiveProfile.AstrometrySettings;
+        var observer = new ObserverInfo { Latitude = site.Latitude, Longitude = site.Longitude, Elevation = site.Elevation };
+        var now = DateTime.Now;
+        return FlatSeek.IsSunSetting(AstroUtil.GetSunAltitude(now, observer), AstroUtil.GetSunAltitude(now.AddMinutes(5), observer));
     }
 
     void ValidateSettings()
@@ -178,7 +186,7 @@ public class MultiFilterSkyFlats : SequenceItem
     /// </summary>
     (List<FilterFlatRow> Order, Dictionary<string, FilterInfo> Infos, List<string> Skipped) ResolveFilters()
     {
-        var order = FlatSeek.RunOrder(filters.Where(r => r.Enabled), Evening);
+        var order = filters.Where(r => r.Enabled).ToList();
         var infos = new Dictionary<string, FilterInfo>();
         var skipped = new List<string>();
         bool onlyCurrent = order.All(r => r.Name == FilterFlatRow.CurrentFilterName);
@@ -210,7 +218,7 @@ public class MultiFilterSkyFlats : SequenceItem
         {
             token.ThrowIfCancellationRequested();
             var (frame, bits) = await ReadinessFrame(r, info, target, tol, progress, token);
-            if (!FlatSeek.IsReady(Evening, frame))
+            if (!FlatSeek.IsReady(sunSetting, frame))
             {
                 progress?.Report(new ApplicationStatus { Source = Name, Status = $"{r.Name}: sky not ready ({frame}), checking again in {NotYetSeconds} s" });
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
@@ -232,19 +240,19 @@ public class MultiFilterSkyFlats : SequenceItem
             blind = 0;
             var level = FlatSeek.Classify(adu, bits, target, tol);
             Logger.Info($"SkyFlat: {r.Name}: Sky Flat found no exposure, last mean {adu:0} -> {level}");
-            if (FlatSeek.IsPassed(Evening, level))
+            if (FlatSeek.IsPassed(sunSetting, level))
             {
-                Logger.Warning($"SkyFlat: {r.Name}: the sky has passed this filter (too {(Evening ? "dim" : "bright")}), moving on");
+                Logger.Warning($"SkyFlat: {r.Name}: the sky has passed this filter (too {(sunSetting ? "dim" : "bright")}), moving on");
                 Notification.ShowWarning($"Sky flats: {r.Name} passed by the sky, no flats");
                 return new Result(State.Passed, "passed (no flats)");
             }
         }
     }
 
-    /// <summary>One exposure (the longest in the morning, the shortest in the evening) and where its mean sits against the target band.</summary>
+    /// <summary>One exposure (the longest exposure while the Sun is rising, the shortest while it is setting) and where its mean sits against the target band.</summary>
     async Task<(Level Level, int Bits)> ReadinessFrame(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        double exposure = FlatSeek.ReadinessExposure(Evening, r.MinExposure, r.MaxExposure);
+        double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
         await imaging.PrepareImage(data, new PrepareImageParameters(true, false), token);
@@ -280,7 +288,7 @@ public class MultiFilterSkyFlats : SequenceItem
     }
     public override object Clone() => new MultiFilterSkyFlats(this);
 
-    public override string ToString() => $"Category: {Category}, Item: {nameof(MultiFilterSkyFlats)}, Filters: {string.Join(",", filters.Where(r => r.Enabled).Select(r => r.Name))}, Flats: {FlatsPerFilter}, Evening: {Evening}";
+    public override string ToString() => $"Category: {Category}, Item: {nameof(MultiFilterSkyFlats)}, Filters: {string.Join(",", filters.Where(r => r.Enabled).Select(r => r.Name))}, Flats: {FlatsPerFilter}";
 
     sealed class Cmd : ICommand
     {

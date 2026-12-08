@@ -5,7 +5,7 @@ namespace SkyFlat.Core;
 public enum Level { TooDim, InRange, TooBright }
 
 /// <summary>
-/// The direction logic of the Multi-Filter Sky Flats instruction, kept free of NINA so it can be tested.
+/// The direction logic of the Multi-Filter Sky Flats instruction, kept free of NINA so it can be tested. The direction (Sun rising or setting) is worked out from the Sun at the start of a run.
 /// Morning (Sun rising): the sky starts too dim and gets brighter, so a filter is "not yet" while even its longest exposure is too dim,
 /// and "passed" when NINA's search fails because the sky is too bright. Evening is the mirror image.
 /// </summary>
@@ -32,11 +32,6 @@ public static class FlatSeek
 
     /// <summary>After NINA's Sky Flat failed with the last measured level: true when the window is over (morning too bright, evening too dim), false when it is worth retrying.</summary>
     public static bool IsPassed(bool evening, Level last) => last == (evening ? Level.TooDim : Level.TooBright);
-    /// <summary>The order the enabled rows run in: the list order in the morning, reversed in the evening (the list is the morning order).</summary>
-    public static List<T> RunOrder<T>(IEnumerable<T> enabledInListOrder, bool evening)
-    {
-        var list = enabledInListOrder.ToList();
-        if (evening) list.Reverse();
-        return list;
-    }
+    /// <summary>The Sun is setting (evening flats) when it is lower a few minutes from now than it is now.</summary>
+    public static bool IsSunSetting(double altitudeNow, double altitudeLater) => altitudeLater < altitudeNow;
 }

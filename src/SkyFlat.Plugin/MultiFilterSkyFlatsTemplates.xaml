@@ -17,7 +17,6 @@
                         <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TargetPercent}" TextAlignment="Right" />
                         <TextBlock VerticalAlignment="Center" Text="tolerance %" />
                         <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TolerancePercent}" TextAlignment="Right" />
-                        <ComboBox Width="170" Margin="0,0,12,0" AutomationProperties.Name="Morning or evening" ItemsSource="{Binding DirectionChoices}" DisplayMemberPath="Label" SelectedValuePath="Evening" SelectedValue="{Binding Evening}" />
                         <TextBlock VerticalAlignment="Center" Text="Dither" />
                         <CheckBox Margin="5,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Dither}" />
                     </StackPanel>
@@ -78,7 +77,7 @@
                         <ComboBox MinWidth="140" ItemsSource="{Binding AvailableFilters}" SelectedItem="{Binding FilterToAdd}" DropDownOpened="AddBox_DropDownOpened" AutomationProperties.Name="Filter to add" />
                         <Button Content="Add filter" Padding="8,0" Margin="6,0,0,0" Command="{Binding AddFilterCommand}" AutomationProperties.Name="Add filter" />
                     </StackPanel>
-                    <TextBlock Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap" Text="Runs the filters switched on, top to bottom (bottom to top for the evening), and keeps going until each has its flats or the sky has passed it. A new row starts from the filter's Flat Wizard values in the NINA profile and is independent afterwards. Does not manage pointing or tracking. Bound it with a Sun altitude loop condition on the instruction set it sits in." />
+                    <TextBlock Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap" Text="Runs the filters switched on, top to bottom, and keeps going until each has its flats or the sky has passed it. Order the list for the side of the night you are on (darkest-sky filters first in the morning, last in the evening). A new row starts from the filter's Flat Wizard values in the NINA profile and is independent afterwards. Does not manage pointing or tracking. Bound it with a Sun altitude loop condition on the instruction set it sits in." />
                 </StackPanel>
             </nina:SequenceBlockView.SequenceItemContent>
         </nina:SequenceBlockView>

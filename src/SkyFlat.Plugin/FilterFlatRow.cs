@@ -23,7 +23,7 @@ public class FilterFlatRow : BaseINPC
     /// <summary>Off = skipped, with its settings kept.</summary>
     [JsonProperty] public bool Enabled { get => enabled; set { enabled = value; RaisePropertyChanged(); } }
     [JsonProperty] public string Name { get => name; set { name = value; RaisePropertyChanged(); } }
-    /// <summary>NINA Sky Flat limits for this filter, seconds. 0 is fine; the evening readiness frame then uses the shortest exposure the plugin allows.</summary>
+    /// <summary>NINA Sky Flat limits for this filter, seconds. 0 is fine; while the Sun is setting the readiness frame then uses the shortest exposure the plugin allows.</summary>
     [JsonProperty] public double MinExposure { get => minExposure; set { minExposure = value; RaisePropertyChanged(); } }
     [JsonProperty] public double MaxExposure { get => maxExposure; set { maxExposure = value; RaisePropertyChanged(); } }
     /// <summary>1 to 4 (1x1 to 4x4).</summary>
