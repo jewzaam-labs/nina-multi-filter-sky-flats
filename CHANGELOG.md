@@ -2,6 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
+- Sky Flats (filter table) instruction and the panel's ordered filter table (per-filter min/max exposure, binning, gain/offset): one instruction takes every ticked filter in table order, retrying each until it has its flats or the sky has passed it; Sun limits, slewing and guiding stay with NINA's own instructions and conditions. Settings gain a `FlatTable` list (additive).
 - Release pipeline: `make build-package` / `build-manifest` / `test-manifest` / `publish-manifest`, and a `release` workflow that tags and publishes the zip and `manifest.json` when the version is new.
 - Model calibrated against 252 real twilight flats (docs/validation.md): sky offset 0.75 mag, narrowband effective peak 0.6, shallow extension to +3 degrees above the horizon.
 - Per-filter "Exposure x" correction for other cameras (measured values for the ATR585M and AP26CC in docs/validation.md); ALPT is recognised as a dual-band filter.

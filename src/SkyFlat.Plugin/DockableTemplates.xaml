@@ -77,6 +77,29 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Text="Filter table (for the Sky Flats (filter table) instruction): the order is the MORNING order, the evening runs it reversed. New filters in NINA are appended with default settings. Gain/Offset blank = camera default. Min 0 is fine." FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,2" />
+                <ItemsControl ItemsSource="{Binding FlatRows}" AutomationProperties.AutomationId="SfFlatRows">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <Button Content="Up" Padding="6,0" Margin="0,0,2,0" Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="Move up" />
+                                <Button Content="Down" Padding="6,0" Margin="0,0,8,0" Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="Move down" />
+                                <TextBlock Width="110" VerticalAlignment="Center" Text="{Binding Name}" />
+                                <TextBlock Text="Min s" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MinExposure}" AutomationProperties.Name="Min exposure" />
+                                <TextBlock Text="Max s" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MaxExposure}" AutomationProperties.Name="Max exposure" />
+                                <TextBlock Text="Bin" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox Width="46" Margin="0,0,8,0" AutomationProperties.Name="Binning"
+                                          ItemsSource="{Binding DataContext.BinningChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Binning}" />
+                                <TextBlock Text="Gain" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="46" Margin="0,0,8,0" Text="{Binding Gain, TargetNullValue=''}" AutomationProperties.Name="Gain" />
+                                <TextBlock Text="Offset" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="46" Text="{Binding Offset, TargetNullValue=''}" AutomationProperties.Name="Offset" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <StackPanel Orientation="Horizontal" Margin="0,6">
                     <Button Content="Add filter" Command="{Binding AddCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfAdd" />
                     <Button Content="Measure filter change time" Command="{Binding MeasureCommand}" Padding="8,2" Margin="0,0,8,0" AutomationProperties.AutomationId="SfMeasure" ToolTip="Changes through every filter in the NINA wheel twice and stores the slowest time. Needs the filter wheel connected." />

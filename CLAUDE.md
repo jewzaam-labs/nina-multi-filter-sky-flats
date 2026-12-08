@@ -26,6 +26,8 @@ The panel's "Measure filter change time" button times real filter changes (needs
 - Not adopted from the standards: CommunityToolkit.Mvvm view models, `Initialize()`-time model creation (the dockable and the instruction need the model before it).
 - `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes`, the document reachability check, the version check, then `scripts/check.ps1` (build + tests with a 90% Core line-coverage gate). `make help` needs grep/sed from Git for Windows on PATH.
 
+Filter table instruction (`TableSkyFlats.cs`, direction logic in Core `FlatSeek`): UI verified in NINA 3.2 (panel table, Up/Down, tick-boxes from a loaded sequence, mini view), and NINA's Sun altitude loop condition was shown to interrupt a running instruction (a wait inside a guarded set was cancelled at the threshold). The readiness frame, the NINA Sky Flat child, the pass-by logic and the interrupt of this instruction were NOT run against a camera/sky (no hardware).
+
 ## Compatibility surfaces
 Changing these breaks users: the settings file schema and location, the `PlannedSkyFlats` class name and its serialized properties (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.
 

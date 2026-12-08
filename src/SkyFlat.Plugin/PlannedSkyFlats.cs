@@ -96,7 +96,14 @@ public partial class PlannedSkyFlats : SequenceItem
     public void RebuildChoices()
     {
         var names = SkyFlatPlugin.GetModel(profile).Filters.Select(f => f.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
-        if (names.SequenceEqual(Choices.Select(c => c.Name))) return;
+        if (names.SequenceEqual(Choices.Select(c => c.Name)))
+        {
+            // Newtonsoft fills the existing list without calling the setter, so a loaded sequence's ticks must be applied here.
+            syncing = true;
+            foreach (var c in Choices) c.IsSelected = selected.Contains(c.Name);
+            syncing = false;
+            return;
+        }
         syncing = true;
         Choices.Clear();
         foreach (var f in names)

@@ -77,6 +77,8 @@ public class PlannerSettings
     public double? Lat { get; set; }
     public double? Lon { get; set; }
     public double? ElevM { get; set; }
+    /// <summary>The ordered per-filter table of the filter-table instruction (morning order; the evening runs it reversed).</summary>
+    public List<FlatRow> FlatTable { get; set; } = new();
     public List<FilterRow> Filters { get; set; } = new()
     {
         new() { Name = "L", Kind = FilterKind.Luminance },
@@ -120,6 +122,10 @@ public class PlannerViewModel : INotifyPropertyChanged
     public double DownloadSeconds { get => s.DownloadSeconds; set => s.DownloadSeconds = value; }
     public double TrialFrames { get => s.TrialFrames; set => s.TrialFrames = value; }
     public ObservableCollection<FilterRow> Filters { get; } = new();
+    public ObservableCollection<FlatRow> FlatRows { get; } = new();
+    public IReadOnlyList<int> BinningChoices { get; } = new[] { 1, 2, 3, 4 };
+    public ICommand MoveUpCommand { get; }
+    public ICommand MoveDownCommand { get; }
     public IReadOnlyList<KindItem> KindChoices { get; } = Enum.GetValues<FilterKind>().Select(k => new KindItem(k, Core.Filters.Label(k))).ToList();
     public IReadOnlyList<double> WidthChoices => Core.Filters.WidthChoices;
     public string Status { get; private set; } = "";
@@ -147,6 +153,8 @@ public class PlannerViewModel : INotifyPropertyChanged
         AddCommand = new Cmd(_ => { Filters.Add(new FilterRow { Name = "New" }); Refresh(); });
         RemoveCommand = new Cmd(o => { if (o is FilterRow r) { Filters.Remove(r); Refresh(); } });
         ImportCommand = new Cmd(_ => Import());
+        MoveUpCommand = new Cmd(o => MoveRow(o, -1));
+        MoveDownCommand = new Cmd(o => MoveRow(o, 1));
         MeasureCommand = new Cmd(async _ => await MeasureAsync());
         Refresh();
     }
@@ -218,12 +226,53 @@ public class PlannerViewModel : INotifyPropertyChanged
         s = Load();
         Filters.Clear();
         foreach (var f in s.Filters ?? new List<FilterRow>()) Filters.Add(f);
+        FlatRows.Clear();
+        foreach (var r in s.FlatTable ?? new List<FlatRow>()) FlatRows.Add(r);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty)); // every bound value changed
     }
 
     readonly List<WeakReference<PlannedSkyFlats>> instructions = new();
     /// <summary>Instructions register so their tick-boxes follow the panel's filter list.</summary>
     public void Register(PlannedSkyFlats p) { lock (instructions) instructions.Add(new(p)); }
+
+    readonly List<WeakReference<TableSkyFlats>> tableInstructions = new();
+    /// <summary>Filter-table instructions register so their tick-boxes follow the table.</summary>
+    public void RegisterTable(TableSkyFlats p) { lock (tableInstructions) tableInstructions.Add(new(p)); }
+
+    /// <summary>The table rows now (a copy, safe to use from the sequencer thread).</summary>
+    public FlatRow[] FlatRowsSnapshot() => FlatRows.ToArray();
+
+    /// <summary>Appends filters NINA lists that the table lacks, with default settings; with no filters at all the table gets the single "current filter" row.</summary>
+    void SyncFlatRows()
+    {
+        var wheel = profile.ActiveProfile.FilterWheelSettings.FilterWheelFilters?.Select(f => f.Name).ToList() ?? new List<string>();
+        if (wheel.Count == 0) wheel.Add(FlatRow.CurrentFilterName);
+        var added = FlatSeek.NewNames(FlatRows.Select(r => r.Name), wheel);
+        if (added.Count == 0) return;
+        foreach (var n in added) { FlatRows.Add(new FlatRow { Name = n }); Logger.Info($"SkyFlat: filter table: added {n} with default settings (not ticked in any instruction)"); }
+        RebuildTableInstructions();
+    }
+
+    void MoveRow(object o, int by)
+    {
+        if (o is not FlatRow r) return;
+        int i = FlatRows.IndexOf(r), j = i + by;
+        if (i < 0 || j < 0 || j >= FlatRows.Count) return;
+        FlatRows.Move(i, j);
+        RebuildTableInstructions();
+    }
+
+    void RebuildTableInstructions()
+    {
+        List<TableSkyFlats> alive;
+        lock (tableInstructions)
+        {
+            tableInstructions.RemoveAll(w => !w.TryGetTarget(out _));
+            alive = tableInstructions.Select(w => w.TryGetTarget(out var p) ? p : null).Where(p => p != null).ToList();
+        }
+        var d = System.Windows.Application.Current?.Dispatcher;
+        foreach (var p in alive) _ = d?.InvokeAsync(p.RebuildChoices);
+    }
 
     string lastSaved;
     bool saveFailing;
@@ -232,6 +281,7 @@ public class PlannerViewModel : INotifyPropertyChanged
     void Save()
     {
         s.Filters = Filters.ToList();
+        s.FlatTable = FlatRows.ToList();
         var json = JsonSerializer.Serialize(s, Json);
         if (json == lastSaved) return;
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
@@ -321,7 +371,7 @@ public class PlannerViewModel : INotifyPropertyChanged
     {
         try
         {
-            SyncProfile(); Save();
+            SyncProfile(); SyncFlatRows(); Save();
             if (saveFailing) { saveFailing = false; Logger.Info("SkyFlat: saving settings works again"); }
         }
         catch (Exception e)

@@ -63,6 +63,48 @@
         </nina:SequenceBlockView>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type local:TableSkyFlats}">
+        <nina:SequenceBlockView>
+            <nina:SequenceBlockView.SequenceItemContent>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock VerticalAlignment="Center" Text="Flats per filter" />
+                        <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding FlatsPerFilter}" TextAlignment="Right" />
+                        <TextBlock VerticalAlignment="Center" Text="Histogram target %" />
+                        <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TargetPercent}" TextAlignment="Right" />
+                        <TextBlock VerticalAlignment="Center" Text="tolerance %" />
+                        <TextBox MinWidth="40" Margin="5,0,12,0" Text="{Binding TolerancePercent}" TextAlignment="Right" />
+                        <TextBlock VerticalAlignment="Center" Text="Evening (Sun setting)" />
+                        <CheckBox Margin="5,0,12,0" VerticalAlignment="Center" IsChecked="{Binding Evening}" />
+                        <TextBlock VerticalAlignment="Center" Text="Dither" />
+                        <CheckBox Margin="5,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Dither}" />
+                    </StackPanel>
+                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Choices}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,14,2">
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <CheckBox Margin="5,0,0,0" VerticalAlignment="Center" IsChecked="{Binding IsSelected}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap" Text="Runs the ticked filters in the Sky Flat Planner filter table order (reversed for the evening) and keeps going until each has its flats or the sky has passed it. Put it in an instruction set with a Sun altitude loop condition to bound it; slew, guiding and waits are yours." />
+                </StackPanel>
+            </nina:SequenceBlockView.SequenceItemContent>
+        </nina:SequenceBlockView>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SkyFlat.Plugin.TableSkyFlats_Mini">
+        <mini:MiniSequenceItem>
+            <mini:MiniSequenceItem.SequenceItemContent>
+                <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding FlatsPerFilter, StringFormat='{}{0} flats per filter'}" />
+            </mini:MiniSequenceItem.SequenceItemContent>
+        </mini:MiniSequenceItem>
+    </DataTemplate>
     <DataTemplate x:Key="SkyFlat.Plugin.PlannedSkyFlats_Mini">
         <mini:MiniSequenceItem>
             <mini:MiniSequenceItem.SequenceItemContent>
