@@ -1,42 +1,55 @@
 # nina-sky-flat-calculator
 
-NINA plugin for sky flats with several filters: one sequencer instruction, **Multi-Filter Sky Flats**, holding an ordered list of your filters (each with its own exposure limits, binning, gain and offset) that takes them in that order and does not return until each has its flats or the sky has passed it.
+A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another, and does not return until each filter has its flats or the sky is past that filter.
 
 [![test](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml)
 
 ## Documentation
 
-- [Research](docs/research.md): how twilight sky brightness behaves, with sources (the plugin no longer models it; kept as reference).
-- [Validation data](docs/validation.md): measurements from real morning and evening flats, including the sky model that earlier versions had.
+- [Research](docs/research.md): twilight sky brightness and the sources for it. Earlier versions of the plugin modelled the sky; this is the background for that.
+- [Validation data](docs/validation.md): measurements from real morning flats.
 - [Changelog](CHANGELOG.md)
-- [CLAUDE.md](CLAUDE.md): layout, what was verified and what was not.
+- [CLAUDE.md](CLAUDE.md): layout, and what has and has not been tested.
 
-## How it works
+## Using it
 
-One sequencer instruction, **Multi-Filter Sky Flats** (category "Multi-Filter Sky Flats"). It holds an ordered list of filters, and everything it needs is in the instruction and saved in the sequence:
+Add Multi-Filter Sky Flats to the Advanced Sequencer. The filter list and all settings live in the instruction and are saved with the sequence. The plugin stores nothing else.
 
-- **Settings:** flats per filter, histogram target and tolerance, Evening, Dither.
-- **One row per filter:** Run on/off, min and max exposure, binning (1x1 to 4x4), gain and offset (a greyed "(camera)" means the camera's own setting), Up, Down and Remove. Switch a row off to skip it and keep its settings; Remove deletes it.
-- **Add filter:** pick from the NINA profile's filters. A new row starts from that filter's Flat Wizard values in the profile (exposure limits, binning, gain, offset), once; the row is independent afterwards, so changing the Flat Wizard later does not change your sky flats. With no filters in the profile the list offers "(current filter)", which takes flats without changing filters.
-- **Order:** the list is the morning order; tick **Evening** and it runs bottom to top.
+Settings at the top: flats per filter, histogram target and tolerance (percent), Evening, Dither.
+
+Each row is one filter. It has a Run switch, min and max exposure in seconds, binning, gain and offset, and Up, Down and Remove buttons. An empty gain or offset shows "(camera)" and uses the camera's setting. Turn Run off to skip a row and keep its settings.
+
+Add filter lists the filters in the NINA profile that are not in the list yet. A new row is filled once from that filter's Flat Wizard settings in the profile and does not follow later changes to the Flat Wizard. If the profile has no filters, the list offers "(current filter)", which takes flats with whatever filter is in place.
+
+The list is the morning order. With Evening on, the instruction runs it from the bottom up.
 
 For each filter that is switched on, in order:
-1. One readiness frame (the longest exposure in the morning, the shortest in the evening). While the sky is not ready for that filter (morning: even the longest exposure is too dim; evening: even the shortest is too bright) it waits and checks again.
-2. NINA's own Sky Flat takes the flats with that row's limits, binning, gain and offset.
-3. If NINA finds no exposure because the sky has already passed the filter (too bright in the morning, too dim in the evening), it moves on to the next filter.
 
-It does **not** manage pointing or tracking and has no Sun logic. Bound it with NINA's own "Loop until Sun Altitude" condition on the instruction set it sits in: NINA checks that condition every few seconds and cancels the running instruction when it fails. Precede it with "Wait if Sun Altitude" and your own slew, guiding and tracking steps. A filter in the list that is no longer in the NINA wheel list fails the instruction at the start with its name. `sequences/multi-filter-flats-morning.json` shows the nesting and `scripts/new-table-sequence.ps1` writes others (`-Evening` for the evening, rows as `Name:min:max:bin:on`). `sequences/c9e-sky-flat-test-native.json` is a morning data-collection sequence using only NINA's own instructions (no plugin); `scripts/new-native-test-sequence.ps1` writes others.
+1. It takes a test frame, at the longest exposure in the morning and the shortest in the evening. While that frame says the sky is not ready (morning: still too dim at the longest exposure; evening: still too bright at the shortest) it waits 10 seconds and tries again.
+2. NINA's Sky Flat takes the flats with the row's settings.
+3. If NINA cannot find an exposure because the sky is already past the filter (too bright in the morning, too dim in the evening), the instruction goes on to the next filter.
+
+A filter that is not in the NINA wheel list is skipped with a warning. If the wheel is not connected the instruction stops, unless the only row is "(current filter)".
+
+The instruction does not manage pointing or tracking and does not look at the Sun. Put it in an instruction set with two loop conditions: "Loop for iterations" set to 1, and "Loop until Sun Altitude". NINA repeats an instruction set until any of its conditions fails, so without the iteration count it would take all the flats again while the Sun is still in range. NINA checks the Sun condition every few seconds and cancels the instruction when it fails. Add "Wait if Sun Altitude" and your own slew, guiding and tracking steps before it. `sequences/multi-filter-flats-morning.json` shows the layout, and `scripts/new-table-sequence.ps1` writes others (`-Evening` for the evening; rows are `Name:min:max:bin:on`).
+
+`sequences/c9e-sky-flat-test-native.json` collects morning data using only NINA's own instructions, with no plugin. `scripts/new-native-test-sequence.ps1` writes others.
+
 ## Installation
 
-Requires NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`. From a clone, close NINA and run `make install` (`make uninstall` removes it).
+Needs NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`. From a clone, close NINA and run `make install`; `make uninstall` removes it.
 
 ## Releasing
 
-Bump `AssemblyVersion` and `AssemblyFileVersion` (`X.Y.Z.0`, kept equal) in `src/SkyFlat.Plugin/Properties/AssemblyInfo.cs` and add the changelog entry in a PR. Merging to `main` runs the `release` workflow: full `make check`, zip, `manifest.json` (version, GUID, minimum NINA version, checksum and licence from `AssemblyInfo.cs` and the zip), schema validation against the vendored `scripts/manifest.schema.json` (from [isbeorn/nina.plugin.manifests](https://github.com/isbeorn/nina.plugin.manifests), commit ebad38e), tag `X.Y.Z.0` and a GitHub release with both files. It skips when the tag exists. Then, with your own `gh` login and a clone of your fork of `nina.plugin.manifests` at `~/source/nina.plugin.manifests`, run `make publish-manifest` to open the manifest PR that lists the plugin in NINA. Released assets are never replaced: a fix is a new version.
+Raise `AssemblyVersion` and `AssemblyFileVersion` in `src/SkyFlat.Plugin/Properties/AssemblyInfo.cs` (`X.Y.Z.0`, both the same) and add a changelog entry in a PR. When it is merged to `main`, the `release` workflow runs `make check`, builds the zip and `manifest.json` (version, GUID, minimum NINA version, checksum and licence come from `AssemblyInfo.cs` and the zip), validates the manifest against `scripts/manifest.schema.json` (copied from [isbeorn/nina.plugin.manifests](https://github.com/isbeorn/nina.plugin.manifests), commit ebad38e), tags `X.Y.Z.0` and publishes a GitHub release with both files. It does nothing if the tag exists.
+
+To list the plugin in NINA, run `make publish-manifest` yourself. It uses your `gh` login and your fork of `nina.plugin.manifests` at `~/source/nina.plugin.manifests`, and opens the manifest PR. Never replace a released file; fix it with a new version.
 
 ## Development
 
-`make check` checks formatting, document reachability and the version, builds the plugin, runs the unit tests and enforces 90% line coverage on `SkyFlat.Core` (`scripts/check.ps1` does the build and tests step on its own). `dotnet format SkyFlat.sln` applies formatting. The direction logic (what "not ready" and "passed" mean at dawn and dusk, the table order) lives in `SkyFlat.Core` with no NINA dependency so it is unit tested; `SkyFlat.Plugin` holds only NINA glue and the instruction.
+`make check` checks formatting, document reachability and the version, builds the plugin, runs the unit tests and requires 90% line coverage of `SkyFlat.Core`. `scripts/check.ps1` runs just the build and tests. `dotnet format SkyFlat.sln` fixes formatting.
+
+`SkyFlat.Core` holds the dawn and dusk logic (when a filter is not ready yet, when it has been passed, the run order) with no NINA dependency, so it can be unit tested. `SkyFlat.Plugin` holds the instruction and its NINA glue.
 
 ## Security
 

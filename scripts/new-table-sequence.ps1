@@ -2,7 +2,8 @@
 # Writes a NINA sequence (.json) using the "Multi-Filter Sky Flats" instruction in its intended nesting:
 #   Target area
 #     Wait if Sun Altitude (waits while the Sun has not reached the start altitude)
-#     Instruction set "Sky flats" with NINA's Sun altitude condition (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
+#     Instruction set "Sky flats" with two loop conditions, which NINA ANDs: "Loop for iterations 1" (so the flats are taken once, not repeated while the Sun is still in range)
+#       and NINA's "Loop until Sun Altitude" (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
 #       Multi-Filter Sky Flats
 # The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed. Filters are the table names ticked in the instruction.
 # Rows are "Name[:MinSeconds[:MaxSeconds[:Bin[:On]]]]" in morning order (On = 0 switches a row off). Evening: add -Evening (the instruction runs the list reversed).
@@ -83,7 +84,8 @@ $root = Container "NINA.Sequencer.Container.SequenceRootContainer, $ns" $null $N
                             (Container "NINA.Sequencer.Container.SequentialContainer, $ns" $t 'Sky flats' {
                                     param($g)
                                     $c = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.Conditions.SunAltitudeCondition, $ns"; Data = (Data $EndAlt $endCmp); Parent = (Ref $g) }
-                                    @{ Conditions = @($c); Items = @(
+                                    $once = [ordered]@{ '$id' = (Next); '$type' = "NINA.Sequencer.Conditions.LoopCondition, $ns"; CompletedIterations = 0; Iterations = 1; Parent = (Ref $g) }
+                                    @{ Conditions = @($once, $c); Items = @(
                                             (Leaf 'SkyFlat.Plugin.MultiFilterSkyFlats, SkyFlat.Plugin' ([ordered]@{
                                                     FlatsPerFilter = $Flats; Evening = [bool]$Evening; TargetPercent = 50.0; TolerancePercent = 10.0; Dither = $false
                                                     Filters = $filterRows

@@ -12,8 +12,11 @@ NINA plugin "Multi-Filter Sky Flats" (installs as `Multi-Filter Sky Flats`): one
 - The earlier sky model, run planner, test mode, `PlannedSkyFlats` instruction, filter panel and per-profile table were removed before the first release; they are in git at the tag `archive/sky-model` (the model) and in earlier commits of the PR (the table).
 
 ## Verified in NINA 3.2.0.9001
-UI: the instruction's list (rows, Run switch, binning as 1x1, "(camera)" placeholders, Up/Down/Remove, Add filter from the profile with Flat Wizard pre-fill), its mini view, and a save of the sequence from NINA (rows serialized with their values and survive in the file). NINA's Sun altitude loop condition was shown to interrupt a running instruction (a wait inside a guarded set was cancelled at the threshold; checked every 5 s, source `LoopForAltitudeBase`). NOT run against a camera or sky (no hardware): the readiness frame, the NINA Sky Flat child, the pass-by logic, and the interrupt of this instruction.
+UI: the instruction's list (rows, Run switch, binning as 1x1, "(camera)" placeholders, Up/Down/Remove, Add filter from the profile with Flat Wizard pre-fill), its mini view, and a save of the sequence from NINA (rows serialized with their values and survive in the file).
 
+Run, with NINA's Simulator Camera (Random mode, fixed mean) and the Manual Filter Wheel: a morning run with the mean at the target took the readiness frame (InRange), NINA's Sky Flat found an exposure and saved 15 of 15 FITS flats, and a row for a filter that is not in the wheel list was skipped with a warning while the others ran. An evening run with a too-bright mean stayed in the not-ready loop (a readiness frame every 10 s) until NINA's Sun altitude loop condition interrupted it, and the instruction ended with its summary. A container with the instruction and no iteration limit repeated the instruction over and over; "Loop for iterations" set to 1 stops that, so the sample sequence has both conditions.
+
+NOT run: a real sky (the simulator's brightness does not follow the exposure, so the exposure search, the "passed" path and a sky changing during a run are untested), real filter changes (the manual wheel only asks for a confirmation).
 Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a failed NINA Sky Flat search costs about 20 frames (about 3.8 min at 10 s), which is why the readiness frame exists; see [docs/validation.md](docs/validation.md).
 
 ## Deviations from the standards (deliberate)
