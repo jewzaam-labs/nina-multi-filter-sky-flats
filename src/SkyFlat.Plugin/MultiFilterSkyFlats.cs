@@ -147,6 +147,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (!camera.GetInfo().Connected) i.Add(Loc.Instance["LblCameraNotConnected"]);
         var enabled = filters.Where(r => r.Enabled).ToList();
         if (enabled.Any(r => r.Name != FilterFlatRow.CurrentFilterName) && !filterWheel.GetInfo().Connected) i.Add(Loc.Instance["LblFilterWheelNotConnected"]);
+        i.AddRange(SettingsIssues());
         Issues = i;
         return i.Count == 0;
     }
@@ -158,7 +159,8 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         Logger.Debug($"SkyFlat: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
-        ValidateSettings();
+        var problems = SettingsIssues();
+        if (problems.Count > 0) throw Fail(string.Join("; ", problems));
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
         Logger.Info($"SkyFlat: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
@@ -177,7 +179,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             var left = results.Where(kv => kv.Value.State == State.NotReached).Select(kv => kv.Key).ToList();
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
         }
-        if (results.Values.All(v => v.State == State.Passed)) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: every filter was already passed by the sky, no flats were taken");
+        if (results.Values.All(v => v.State == State.Passed)) throw Fail("every filter was already passed by the sky, no flats were taken");
     }
 
     void ReportStatus(IProgress<ApplicationStatus> progress, string text) => progress?.Report(new ApplicationStatus { Source = Name, Status = text });
@@ -193,15 +195,32 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         return FlatSeek.IsSunSetting(altNow, altLater);
     }
 
-    void ValidateSettings()
+    /// <summary>What is wrong with the settings, one readable line each. Shown by the start check and again if the run is started anyway.</summary>
+    List<string> SettingsIssues()
     {
-        if (FlatsPerFilter < 1 || FlatsPerFilter > 500) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: flats per filter must be 1 to 500");
-        if (!(TargetPercent >= 5 && TargetPercent <= 95 && TolerancePercent >= 1 && TolerancePercent <= 50))
-            throw new SequenceEntityFailedException("Multi-Filter Sky Flats: target must be 5-95 % and tolerance 1-50 %");
+        var i = new List<string>();
+        if (FlatsPerFilter < 1 || FlatsPerFilter > 500) i.Add("Flats per filter must be 1 to 500");
+        if (!(TargetPercent >= 5 && TargetPercent <= 95)) i.Add("Histogram target must be 5 to 95 %");
+        if (!(TolerancePercent >= 1 && TolerancePercent <= 50)) i.Add("Tolerance must be 1 to 50 %");
         var enabled = filters.Where(r => r.Enabled).ToList();
-        if (enabled.Count == 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: add at least one filter and switch it on");
-        var bad = enabled.FirstOrDefault(r => !r.IsValid);
-        if (bad != null) throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: check {bad.Name} (max exposure must exceed min and be at least 0.01 s, binning 1-4)");
+        if (enabled.Count == 0) i.Add("Add at least one filter and switch it on");
+        foreach (var r in enabled)
+        {
+            if (r.MinExposure < 0) i.Add($"{r.Name}: min exposure cannot be negative");
+            if (r.MaxExposure <= r.MinExposure) i.Add($"{r.Name}: max exposure ({r.MaxExposure} s) must be greater than min ({r.MinExposure} s)");
+            else if (r.MaxExposure < FlatSeek.ShortestProbe) i.Add($"{r.Name}: max exposure must be at least {FlatSeek.ShortestProbe} s");
+            if (r.Binning < 1 || r.Binning > 4) i.Add($"{r.Name}: binning must be 1x1 to 4x4");
+        }
+        return i;
+    }
+
+    /// <summary>Logs the failure and shows it in NINA, so a failed run always says why.</summary>
+    SequenceEntityFailedException Fail(string message)
+    {
+        message = "Multi-Filter Sky Flats: " + message;
+        Logger.Error("SkyFlat: " + message);
+        Notification.ShowError(message);
+        return new SequenceEntityFailedException(message);
     }
 
     /// <summary>
@@ -215,8 +234,8 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         var skipped = new List<string>();
         bool onlyCurrent = order.All(r => r.Name == FilterFlatRow.CurrentFilterName);
         if (onlyCurrent) { Logger.Info("SkyFlat: using the current filter, no filter changes"); return (order, infos, skipped); }
-        if (order.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: the current-filter row cannot be mixed with named filters");
-        if (!filterWheel.GetInfo().Connected) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: connect the filter wheel");
+        if (order.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) throw Fail("the current-filter row cannot be mixed with named filters");
+        if (!filterWheel.GetInfo().Connected) throw Fail("connect the filter wheel");
 
         var wheel = ProfileFilters();
         Logger.Debug("SkyFlat: filter wheel connected, profile filters: " + string.Join(", ", wheel.Select(f => $"{f.Name} (pos {f.Position})")));
@@ -261,7 +280,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             if (!(adu > 0))
             {
                 Logger.Warning($"SkyFlat: {r.Name}: Sky Flat took no flats and measured no mean (attempt {blind + 1} of {MaxBlindAttempts})");
-                if (++blind >= MaxBlindAttempts) throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: {r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
+                if (++blind >= MaxBlindAttempts) throw Fail($"{r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
                 continue;
             }
