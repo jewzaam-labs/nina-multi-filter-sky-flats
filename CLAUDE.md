@@ -23,7 +23,7 @@ Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a faile
 - Plugin project has `Nullable` disabled (WPF/MEF/Newtonsoft code); Core and tests have it enabled.
 - Tests target net10.0, not net8.0: this machine only has the .NET 10 runtime. Core stays net8.0.
 - No plugin settings, Options page or `PluginOptionsAccessor`: everything is in the instruction.
-- The instruction does not implement `IValidatable`; it validates when it starts and fails with the reason.
+- The instruction implements `IValidatable` for equipment only (camera, and the filter wheel when a named filter is in the list), so NINA lists it before the sequence starts; settings are validated when it starts and fail with the reason.
 - No Moq/FluentAssertions; plugin-side code (Clone, Execute, list editor) has no unit tests because it needs NINA assemblies, so the coverage gate (90% lines) covers `SkyFlat.Core` only.
 - Not adopted from the standards: CommunityToolkit.Mvvm, `Initialize()`-time setup (there is none).
 - `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes`, the document reachability check, the version check, then `scripts/check.ps1` (build + tests with a 90% Core line-coverage gate). `make help` needs grep/sed from Git for Windows on PATH.

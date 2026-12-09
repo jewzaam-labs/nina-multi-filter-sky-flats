@@ -14,6 +14,7 @@ using NINA.Equipment.Model;
 using NINA.Image.Interfaces;
 using NINA.Profile.Interfaces;
 using NINA.Sequencer.SequenceItem;
+using NINA.Sequencer.Validations;
 using NINA.WPF.Base.Interfaces.Mediator;
 using NINA.WPF.Base.Interfaces.ViewModel;
 using SkyFlat.Core;
@@ -33,7 +34,7 @@ namespace SkyFlat.Plugin;
 [ExportMetadata("Category", "Multi-Filter Sky Flats")]
 [Export(typeof(ISequenceItem))]
 [JsonObject(MemberSerialization.OptIn)]
-public class MultiFilterSkyFlats : SequenceItem
+public class MultiFilterSkyFlats : SequenceItem, IValidatable
 {
     /// <summary>Pause between readiness frames while the sky is not ready for a filter yet.</summary>
     const int NotYetSeconds = 10;
@@ -135,6 +136,20 @@ public class MultiFilterSkyFlats : SequenceItem
 
     public override void AfterParentChanged() => RefreshAvailableFilters();
 
+    // ---- validation (NINA lists these before the sequence starts and marks the instruction) ----
+    IList<string> issues = new List<string>();
+    public IList<string> Issues { get => issues; set { issues = value; RaisePropertyChanged(); } }
+
+    public bool Validate()
+    {
+        var i = new List<string>();
+        if (!camera.GetInfo().Connected) i.Add("Camera not connected");
+        var enabled = filters.Where(r => r.Enabled).ToList();
+        if (enabled.Any(r => r.Name != FilterFlatRow.CurrentFilterName) && !filterWheel.GetInfo().Connected) i.Add("Filter wheel not connected");
+        Issues = i;
+        return i.Count == 0;
+    }
+
     // ---- running ----
     enum State { NotReached, Done, Passed, Skipped }
     record Result(State State, string Text);
@@ -179,6 +194,7 @@ public class MultiFilterSkyFlats : SequenceItem
 
     void ValidateSettings()
     {
+        if (!camera.GetInfo().Connected) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: camera not connected");
         if (FlatsPerFilter < 1 || FlatsPerFilter > 500) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: flats per filter must be 1 to 500");
         if (!(TargetPercent >= 5 && TargetPercent <= 95 && TolerancePercent >= 1 && TolerancePercent <= 50))
             throw new SequenceEntityFailedException("Multi-Filter Sky Flats: target must be 5-95 % and tolerance 1-50 %");
