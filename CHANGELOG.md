@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.12
+## 0.1.13
 
 - A filter is skipped as passed only after a test frame at the far end of its exposure range agrees. Before, the last frame of NINA's failed search decided it, which could skip a filter the sky had not passed, and a filter already past its window cost a full search.
 - A filter that gets fewer flats than asked now says so (warning and notification).
-- The start check now refuses duplicate or unnamed filter rows and gain or offset below -1. A saved sequence with such rows needs fixing before it runs. A profile location of 0, 0 only warns. A run no longer changes when rows are edited while it runs.
+- The start check now refuses a filter listed twice and gain or offset below -1, and says which row. Both failed before, a duplicate with a raw exception and a bad gain with a camera error mid-run. An unnamed row is still skipped like a filter that is not in the wheel list. A profile location of 0, 0 only warns. A run no longer changes when rows are edited while it runs.
 - The failure after a run with no flats names the Sun direction and each filter's outcome, and also covers filters skipped for not being in the wheel list.
 - Min exposure 0 is raised to 0.01 s for NINA's Sky Flat, so its search never asks the camera for microseconds.
 - Release: the GitHub release is created as a draft and published after its assets are checked, the checkout keeps no credentials, restores are locked, the manifest check tools are pinned, and the manifest is submitted under the folder layout the manifests repository asks for. The version check requires a higher version, not just a different one.

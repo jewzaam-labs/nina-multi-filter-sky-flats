@@ -221,8 +221,8 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (!(TolerancePercent >= 1 && TolerancePercent <= 50)) i.Add("Tolerance must be 1 to 50 %");
         var enabled = filters.Where(r => r != null && r.Enabled).ToList();
         if (enabled.Count == 0) i.Add("Add at least one filter and switch it on");
-        if (enabled.Any(r => string.IsNullOrWhiteSpace(r.Name))) i.Add("A filter row has no name");
-        foreach (var d in enabled.GroupBy(r => r.Name).Where(g => g.Count() > 1)) i.Add($"{d.Key} is in the list more than once");
+        // An unnamed row is not blocked: as before, it is skipped like any filter that is not in the wheel list.
+        foreach (var d in enabled.Where(r => !string.IsNullOrWhiteSpace(r.Name)).GroupBy(r => r.Name).Where(g => g.Count() > 1)) i.Add($"{d.Key} is in the list more than once");
         if (enabled.Count > 1 && enabled.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) i.Add("The (current filter) row cannot be mixed with named filters");
         foreach (var r in enabled)
         {
