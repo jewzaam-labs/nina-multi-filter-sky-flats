@@ -24,7 +24,7 @@ Put the instruction in an instruction set with "Loop for iterations" set to 1, o
 | Bin | 1x1 to 4x4. |
 | Gain, Offset | Empty uses the camera setting. |
 
-Add filter lists the filters in the NINA profile that are not in the list yet. A new row starts from that filter's Flat Wizard settings and is independent afterwards. Filters that are not in the filter wheel list are skipped with a warning. With no filters in the profile, use the "(current filter)" row.
+Add filter lists the filters in the NINA profile that are not in the list yet. A new row starts from that filter's Flat Wizard settings and is independent afterwards. Filters that are not in the filter wheel list are skipped with a warning. Without a filter wheel, add "(current filter)" while the list is empty. It takes flats with whatever filter is in place and cannot be combined with named filters.
 
 ## Order
 

@@ -91,7 +91,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     // ---- editing the list (UI) ----
     public IReadOnlyList<int> BinningChoices { get; } = new[] { 1, 2, 3, 4 };
-    /// <summary>Profile filters (or the current-filter stand-in) not in the list yet.</summary>
+    /// <summary>Profile filters not in the list yet, plus "(current filter)" while the list is empty.</summary>
     public ObservableCollection<string> AvailableFilters { get; } = new();
     /// <summary>The filter picked in the Add list (not saved).</summary>
     public string FilterToAdd { get; set; }
@@ -104,8 +104,10 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     public void RefreshAvailableFilters()
     {
+        // "(current filter)" stands alone: offered while the list is empty, and once it is in the list nothing else is.
         var names = ProfileFilters().Select(f => f.Name).Distinct().ToList();
-        if (names.Count == 0) names.Add(FilterFlatRow.CurrentFilterName);
+        if (filters.Count == 0) names.Add(FilterFlatRow.CurrentFilterName);
+        else if (filters.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) names.Clear();
         var free = names.Where(n => filters.All(r => r.Name != n)).ToList();
         if (free.SequenceEqual(AvailableFilters)) return;
         AvailableFilters.Clear();
@@ -212,6 +214,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (!(TolerancePercent >= 1 && TolerancePercent <= 50)) i.Add("Tolerance must be 1 to 50 %");
         var enabled = filters.Where(r => r.Enabled).ToList();
         if (enabled.Count == 0) i.Add("Add at least one filter and switch it on");
+        if (enabled.Count > 1 && enabled.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) i.Add("The (current filter) row cannot be mixed with named filters");
         foreach (var r in enabled)
         {
             if (r.MinExposure < 0) i.Add($"{r.Name}: min exposure cannot be negative");
