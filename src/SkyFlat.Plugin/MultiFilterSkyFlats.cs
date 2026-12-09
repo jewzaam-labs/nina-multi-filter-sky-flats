@@ -8,6 +8,7 @@ using NINA.Astrometry.Interfaces;
 using NINA.Core.Model;
 using NINA.Core.Model.Equipment;
 using NINA.Core.Utility;
+using NINA.Core.Enum;
 using NINA.Core.Locale;
 using NINA.Core.Utility.Notification;
 using NINA.Equipment.Interfaces.Mediator;
@@ -149,6 +150,13 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (enabled.Any(r => r.Name != FilterFlatRow.CurrentFilterName) && !filterWheel.GetInfo().Connected) i.Add(Loc.Instance["LblFilterWheelNotConnected"]);
         i.AddRange(SettingsIssues());
         Issues = i;
+        // NINA calls this again when the instruction starts and then fails it without a word; say why.
+        if (i.Count > 0 && Status == SequenceEntityStatus.RUNNING)
+        {
+            var message = "Multi-Filter Sky Flats: " + string.Join("; ", i);
+            Logger.Error("SkyFlat: " + message);
+            Notification.ShowError(message);
+        }
         return i.Count == 0;
     }
 
@@ -258,19 +266,19 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         double target = TargetPercent / 100, tol = TolerancePercent / 100;
         int blind = 0;
         Logger.Debug($"SkyFlat: {r.Name}: starting, changing filter: {info != null}");
-        if (info != null) { ReportStatus(progress, $"{r.Name}: changing filter"); await filterWheel.ChangeFilter(info, token, progress); }
+        if (info != null) await filterWheel.ChangeFilter(info, token, progress);
         while (true)
         {
             token.ThrowIfCancellationRequested();
             var (frame, bits) = await ReadinessFrame(r, info, target, tol, progress, token);
             if (!FlatSeek.IsReady(sunSetting, frame))
             {
-                ReportStatus(progress, $"{r.Name}: waiting ({(frame == Level.TooDim ? "too dim" : "too bright")})");
+                ReportStatus(progress, $"{r.Name} (waiting)");
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
                 continue;
             }
 
-            ReportStatus(progress, $"{r.Name}: taking flats");
+            ReportStatus(progress, $"{r.Name} (capturing)");
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
@@ -301,7 +309,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     {
         double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
         Logger.Debug($"SkyFlat: {r.Name}: readiness frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
-        ReportStatus(progress, $"{r.Name}: checking sky ({exposure:0.###} s)");
+        ReportStatus(progress, $"{r.Name} (checking)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
         await imaging.PrepareImage(data, new PrepareImageParameters(true, false), token);
