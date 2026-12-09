@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14
+
+- The repository is renamed to nina-multi-filter-sky-flats to match the plugin. Links in the plugin metadata, the manifest scripts and the docs use the new name.
+
 ## 0.1.13
 
 - A filter is skipped as passed only after a test frame at the far end of its exposure range agrees. Before, the last frame of NINA's failed search decided it, which could skip a filter the sky had not passed, and a filter already past its window cost a full search.
