@@ -171,6 +171,13 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         Logger.Debug($"SkyFlat: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
         var problems = SettingsIssues();
         if (problems.Count > 0) throw Fail(string.Join("; ", problems));
+        var site = profile.ActiveProfile.AstrometrySettings;
+        if (site.Latitude == 0 && site.Longitude == 0)
+        {
+            // 0/0 is NINA's default for an unset location, but it is also a real place, so this warns instead of blocking the run.
+            Logger.Warning("SkyFlat: the profile location is 0, 0; if that is not your site the Sun direction will be wrong");
+            Notification.ShowWarning("Multi-Filter Sky Flats: the profile location is 0, 0. If that is not your site, set it in the NINA profile.");
+        }
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
         Logger.Info($"SkyFlat: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
@@ -216,8 +223,6 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (enabled.Count == 0) i.Add("Add at least one filter and switch it on");
         if (enabled.Any(r => string.IsNullOrWhiteSpace(r.Name))) i.Add("A filter row has no name");
         foreach (var d in enabled.GroupBy(r => r.Name).Where(g => g.Count() > 1)) i.Add($"{d.Key} is in the list more than once");
-        var site = profile.ActiveProfile.AstrometrySettings;
-        if (site.Latitude == 0 && site.Longitude == 0) i.Add("Set the observatory location in the NINA profile (needed to tell whether the Sun is rising or setting)");
         if (enabled.Count > 1 && enabled.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) i.Add("The (current filter) row cannot be mixed with named filters");
         foreach (var r in enabled)
         {
