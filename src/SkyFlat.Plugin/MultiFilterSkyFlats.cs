@@ -269,6 +269,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         double target = TargetPercent / 100, tol = TolerancePercent / 100;
         int blind = 0;
         Logger.Debug($"SkyFlat: {r.Name}: starting, changing filter: {info != null}");
+        ReportStatus(progress, $"{r.Name} (checking)"); // the previous filter is done; the change is part of getting this one ready
         if (info != null) await filterWheel.ChangeFilter(info, token, progress);
         while (true)
         {
