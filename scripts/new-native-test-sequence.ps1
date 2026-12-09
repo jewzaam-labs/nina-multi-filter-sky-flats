@@ -5,7 +5,7 @@
 # NINA's "Wait if Sun Altitude" WAITS WHILE its condition is true: morning needs "<" (wait while the Sun is below the step),
 # evening (-Dusk) needs ">" (wait while the Sun is above it).
 # Filter rows: "Name:wheelPosition:focusOffset:from:to" (from < to, degrees; wheel data from the NINA profile,
-# windows from your own measurements or an earlier test). Filters are matched by name when NINA loads the file.
+# windows from own measurements or an earlier test). Filters are matched by name when NINA loads the file.
 # Example: powershell -File scripts/new-native-test-sequence.ps1 -Name "C9E sky flat test" -Out sequences/c9e-sky-flat-test-native.json
 param(
     [string]$Name = 'Sky flat test (native)',

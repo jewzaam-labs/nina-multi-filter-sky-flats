@@ -1,5 +1,12 @@
 # Changelog
 
+<!-- Created-by: Claude Code -->
+
+## 0.1.15
+
+- Docs reworded as static documentation, with attribution to Claude Code (hidden in the guide, description and changelog, visible in the README, research and validation). Research and validation are marked as early-design artifacts.
+- A filter that is not in the wheel list warns and the run continues (as before); the guide now says so.
+
 ## 0.1.14
 
 - The repository is renamed to nina-multi-filter-sky-flats to match the plugin. Links in the plugin metadata, the manifest scripts and the docs use the new name.

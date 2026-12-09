@@ -1,8 +1,10 @@
-> Reference only: the plugin no longer models the sky. The code that did is at the git tag `archive/sky-model`. This document is the background on twilight sky brightness.
+> Early-design artifact. The plugin was first meant to automate pointing and the timing of when to take exposures. It was simplified and no longer has either responsibility; NINA's own instructions and conditions handle them. This document is background from exploring that design, reference only. The code that modelled the sky is at the git tag `archive/sky-model`.
+
+Created-by: Claude Code
 
 # Research: predicting twilight sky-flat exposure vs Sun elevation (ASI2600MM Pro)
 
-Date: 2026-12-02. Each fact has a source URL. Items marked UNVERIFIED are not backed by a primary source I read.
+Date: 2026-12-02. Each fact has a source URL. Items marked UNVERIFIED are not backed by a primary source that was read.
 
 ## 1. Twilight sky surface brightness vs Sun depression
 
@@ -24,7 +26,7 @@ Date: 2026-12-02. Each fact has a source URL. Items marked UNVERIFIED are not ba
 - Colour change through twilight. Sun colours: U−B 0.13, B−V 0.65, V−R 0.52, V−I 0.81. Night sky at Paranal: −0.36, 1.03, 0.74, 1.90. U−B and V−R barely change. B−V changes significantly. V−I reddens steadily. Colours are only indicative for ζ > 102°. Single scattering falls below the night sky at ζ ≈ 99-100°, and the night-sky level is reached at ζ ≈ 105-106°. Same source.
 
 ### Tyson & Gal 1993
-- AJ 105, 1206, "An Exposure Guide for Taking Twilight Flatfields with Large Format CCDs". The ADS PDF timed out, so I have it only second-hand via Patat: uncalibrated CTIO data, a single rate of 0.23 mag/min, and an explanation of the decline rate that Patat calls coincidental. <https://ar5iv.labs.arxiv.org/html/astro-ph/0604128>
+- AJ 105, 1206, "An Exposure Guide for Taking Twilight Flatfields with Large Format CCDs". The ADS PDF timed out, so it is known only second-hand via Patat: uncalibrated CTIO data, a single rate of 0.23 mag/min, and an explanation of the decline rate that Patat calls coincidental. <https://ar5iv.labs.arxiv.org/html/astro-ph/0604128>
 
 ### Brighter than −5° (narrowband flats, and LRGB at fast f-ratios, happen here): no calibrated multi-band source found
 - hnsky.org has a single-night SQM-L series fitted as SQM ≈ −1.057x + 6.7489 over 0° to −12°. That gives about 12.0 at −5°, against Patat's V of 11.84. "x = Sun elevation" was inferred, not stated on the page. "Indication only", per the author. <https://hnsky.org/sqm_twilight.htm>
@@ -34,7 +36,7 @@ Date: 2026-12-02. Each fact has a source URL. Items marked UNVERIFIED are not ba
 ### Pointing direction (zenith vs anti-solar): gap
 - FORS/VLT: twilight gradients are 2-5 % per degree under typical FORS sky-flat conditions, citing Chromey & Hasselbacher 1996, PASP 108, 944. <https://ar5iv.labs.arxiv.org/html/astro-ph/0610705>
 - The "null point" usually sits near the zenith, offset toward the anti-solar side. The SkyFlats NINA plugin uses that zenith/anti-solar compromise. <https://github.com/photon1503/SkyFlats>
-- I found no tabulated zenith-vs-anti-solar brightness ratio. Patat models only the solar meridian and tabulates zenith values only. Treat any off-zenith pointing as roughly zenith brightness, ± a few tenths of a mag (UNVERIFIED).
+- No tabulated zenith-vs-anti-solar brightness ratio was found. Patat models only the solar meridian and tabulates zenith values only. Treat any off-zenith pointing as roughly zenith brightness, ± a few tenths of a mag (UNVERIFIED).
 
 ## 2. ZWO ASI2600MM Pro
 - Sensor: Sony IMX571, 6248×4176, 3.76 µm pixels, 16-bit ADC, peak QE ~91 % (mono), read noise 1.0-3.3 e⁻. HCG turns on automatically at gain 100. The minimum exposure was garbled in the manual's PDF text ("32s-2000s", probably 32 µs); it is not needed for the model. <https://www.zwoastro.com/product/new-asi2600mm-mc-pro/>, manual <https://i.zwoastro.com/zwo-website/manuals/ZWO_ASI2600_Manual_EN.pdf>
@@ -67,7 +69,7 @@ Date: 2026-12-02. Each fact has a source URL. Items marked UNVERIFIED are not ba
 - Optolong SHO: Ha 656.3/7 nm, OIII 500.7/6.5 nm, SII 671.6/6.5 nm. Peak transmission is inconsistent on the same page (80 % vs 95 %). <https://firstlightoptics.com/narrowband/optolong-sho-narrowband-deep-sky-imaging-filters.html>
 - LICA-UCM database (archived): measured PDF/PNG curves for Astronomik L-RGB, UHC and CLS, and Baader Ha 7 nm, OIII 8.5 nm and SII 8 nm. No Optolong, Chroma, ZWO, Antlia or Astrodon. <https://guaix.fis.ucm.es/FilterDatabase>
 - Conclusion: box passbands (edges × peak T) are adequate. The twilight continuum is smooth over a filter width, so the band-edge error is small compared with the ±0.2-0.4 mag sky uncertainty. Use real curves only where they exist (Chroma .txt).
-- The solar Hα absorption line slightly reduces sky flux in a 3 nm Hα filter. Its size is UNVERIFIED: I did not find the solar equivalent width. It is likely ≲ 10 %, which the closed-loop correction absorbs.
+- The solar Hα absorption line slightly reduces sky flux in a 3 nm Hα filter. Its size is UNVERIFIED: the solar equivalent width was not found. It is likely ≲ 10 %, which the closed-loop correction absorbs.
 
 ## 4. NINA plugin development and prior art
 - Stable NINA is 3.2 (3.2.0.9001). The current nightly is 3.3.0.1070. <https://nighttime-imaging.eu/download/>
@@ -110,7 +112,7 @@ The Sun elevation where t = 2 s is: L −5.1°, B −4.6°, G −4.2°, R −3.8
 
 ## 6. Expected accuracy
 - Sky model scatter at a single site: σ = 0.12-0.40 mag (Patat). Site and aerosol differences add about 0.3 mag, and the ING night-to-night spread is ≲ 0.25 mag. Off-zenith pointing adds a few × 0.1 mag. ITL QE absolute calibration is "may be off". Gain is ±6 %. Filter box vs curve adds ≈ 0.1 mag.
-- Between −5° and −15° I expect a factor of about 1.5-2 on exposure (0.4-0.8 mag), my combined estimate. At 1.1-1.5 mag/deg that is ≈ 0.3-0.7° of Sun elevation, ≈ 1.5-3 min.
+- Between −5° and −15° A factor of about 1.5-2 on exposure (0.4-0.8 mag) is expected; this is a combined estimate. At 1.1-1.5 mag/deg that is ≈ 0.3-0.7° of Sun elevation, ≈ 1.5-3 min.
 - Above −5° the error grows with every degree, and this affects R, G and B as well as narrowband. Their 2 s points (−3.8° to −4.6°) are also extrapolated. The slope ambiguity (γ ≈ 1.1 vs a1 ≈ 1.5 mag/deg) alone adds about 0.4 mag per degree above −5°. That makes about ±1 mag (factor ~2.5) at −2° to −3°, my estimate. No calibrated source covers this range.
 - Recommendation: use the prediction to schedule when each filter's window opens and to seed the first exposure. Keep NINA's closed-loop ADU correction to refine it. Optionally learn a per-site offset Δμ from the first night's frames; this is cheap and removes most of the systematic error.
 

@@ -175,8 +175,8 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (site.Latitude == 0 && site.Longitude == 0)
         {
             // 0/0 is NINA's default for an unset location, but it is also a real place, so this warns instead of blocking the run.
-            Logger.Warning("SkyFlat: the profile location is 0, 0; if that is not your site the Sun direction will be wrong");
-            Notification.ShowWarning("Multi-Filter Sky Flats: the profile location is 0, 0. If that is not your site, set it in the NINA profile.");
+            Logger.Warning("SkyFlat: the profile location is 0, 0; if that is not the observatory site the Sun direction will be wrong");
+            Notification.ShowWarning("Multi-Filter Sky Flats: the profile location is 0, 0. If that is not the observatory site, set it in the NINA profile.");
         }
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
