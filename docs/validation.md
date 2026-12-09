@@ -1,6 +1,8 @@
 # Validation data
 
-> Sections 1 to 6 validate the sky model that earlier versions of the plugin had (git tag `archive/sky-model`). Section 7 is the C9E morning test that led to the current design.
+Created-by: Claude Code
+
+> Early-design artifact. The plugin was first meant to automate pointing and the timing of when to take exposures. It was simplified and no longer has either responsibility; NINA's own instructions and conditions handle them. This validation and the research are mostly from exploring options in that early design and testing. Sections 1 to 6 validate the sky model that earlier versions had (git tag `archive/sky-model`). Section 7 is the C9E morning test that led to the current design.
 
 
 ## 1. Real twilight flats from the maintainer's NINA logs (2026-12-06)

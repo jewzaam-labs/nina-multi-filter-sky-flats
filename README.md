@@ -2,14 +2,16 @@
 
 A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another. It finishes when each filter has its flats or the sky has passed that filter.
 
+Created-by: Claude Code
+
 [![test](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/reachability.yml)
 
 ## Documentation
 
 - [User guide](docs/user-guide.md): settings and behavior.
 - [Description](docs/description.md): the text NINA shows for the plugin; copied into the build by `make sync-description`.
-- [Research](docs/research.md): twilight sky brightness and the sources for it. Earlier versions of the plugin modelled the sky, and this is the background for that.
-- [Validation data](docs/validation.md): measurements from real morning flats.
+- [Research](docs/research.md): early-design background on twilight sky brightness, with sources.
+- [Validation data](docs/validation.md): early-design measurements from real morning flats.
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md): layout, and what has and has not been tested.
 
@@ -27,7 +29,7 @@ Needs NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manag
 
 Raise `AssemblyVersion` and `AssemblyFileVersion` in `src/SkyFlat.Plugin/Properties/AssemblyInfo.cs` (`X.Y.Z.0`, both the same) and add a changelog entry in a PR. When it is merged to `main`, the `release` workflow runs `make check`, builds the zip and `manifest.json` (version, GUID, minimum NINA version, checksum and licence come from `AssemblyInfo.cs` and the zip), validates the manifest against `scripts/manifest.schema.json` (copied from [isbeorn/nina.plugin.manifests](https://github.com/isbeorn/nina.plugin.manifests), commit ebad38e), tags `X.Y.Z.0` and publishes a GitHub release with both files. It does nothing if the tag exists.
 
-To list the plugin in NINA, run `make publish-manifest` yourself. It uses your `gh` login and your fork of `nina.plugin.manifests` at `~/source/nina.plugin.manifests`, and opens the manifest PR. Never replace a released file; fix it with a new version.
+Listing the plugin in NINA is a separate step: `make publish-manifest` opens the manifest PR using the local `gh` login and a fork of `nina.plugin.manifests` at `~/source/nina.plugin.manifests`. A released file is never replaced; a fix ships as a new version.
 
 ## Development
 

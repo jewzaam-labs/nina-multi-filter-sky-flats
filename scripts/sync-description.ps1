@@ -2,13 +2,14 @@
 # docs/description.md is the source of truth for the plugin's long description. This writes it into the
 # LongDescription metadata in AssemblyInfo.cs (what NINA shows for the installed plugin; build-manifest.ps1
 # copies the same value into manifest.json). With -Check it only compares and fails when they differ.
-# The title line is dropped, relative links become absolute and pinned to this version's tag (so version 1 never points at version 2's docs), and the manifest schema's 10000 character limit is enforced.
+# HTML comments and the title line are dropped, relative links become absolute and pinned to this version's tag (so version 1 never points at version 2's docs), and the manifest schema's 10000 character limit is enforced.
 param([switch]$Check)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'plugin-info.ps1')
 $guide = Join-Path $Root 'docs/description.md'
 $text = (Get-Content $guide -Raw -Encoding utf8) -replace "`r`n", "`n"
-$text = ($text -replace '^# [^\n]*\n+', '').Trim()
+$text = [regex]::Replace($text, '<!--.*?-->', '', 'Singleline')   # hidden notes (attribution) are not for NINA
+$text = [regex]::Replace(($text -replace '^# [^\n]*\n+', ''), '\n{3,}', "`n`n").Trim()
 $ver = Get-AssemblyVersion (Get-AssemblyInfoText)
 $text = [regex]::Replace($text, '\]\((?!https?://|#)([^)]+)\)', { param($m) $u = [uri]::new([uri]"https://x/docs/", $m.Groups[1].Value); $u = $u.AbsolutePath + $u.Query + $u.Fragment; "](https://github.com/jewzaam/nina-multi-filter-sky-flats/blob/$ver$u)" })
 if ($text.Length -gt 10000) { throw "Long description is $($text.Length) characters; the manifest schema allows 10000. Shorten docs/description.md." }

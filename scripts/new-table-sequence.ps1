@@ -7,7 +7,7 @@
 #       "Loop until Sun Altitude" (the outer bound: it interrupts the instruction when the Sun passes the end altitude)
 #       Multi-Filter Sky Flats
 # The instruction does not manage pointing or tracking: add slew, guiding and tracking steps around it as needed.
-# Rows are "Name[:MinSeconds[:MaxSeconds[:Bin[:On]]]]" in run order (On = 0 switches a row off). -Evening only flips the Sun altitude wait and loop conditions for an evening run; the instruction takes its rows in list order either way, so list them in the order you want.
+# Rows are "Name[:MinSeconds[:MaxSeconds[:Bin[:On]]]]" in run order (On = 0 switches a row off). -Evening only flips the Sun altitude wait and loop conditions for an evening run; the instruction takes its rows in list order either way, so the list order is the run order.
 # Morning example: powershell -File scripts/new-table-sequence.ps1 -Rows L:0.01:5,B:0.01:5,G:0.01:5,R:0.01:5,O:0.01:10,H:0.01:10,S:0.01:10 -StartAlt -6 -EndAlt 4 -Out sequences/multi-filter-flats-morning.json
 param(
     [string]$Name = 'Multi-filter sky flats',
