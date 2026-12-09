@@ -1,8 +1,8 @@
-# nina-sky-flat-calculator
+# nina-multi-filter-sky-flats
 
 A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another. It finishes when each filter has its flats or the sky has passed that filter.
 
-[![test](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml)
+[![test](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-multi-filter-sky-flats/actions/workflows/reachability.yml)
 
 ## Documentation
 
@@ -21,7 +21,7 @@ The [user guide](docs/user-guide.md) covers every setting and what the instructi
 
 ## Installation
 
-Needs NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-sky-flat-calculator/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`. From a clone, close NINA and run `make install`; `make uninstall` removes it.
+Needs NINA 3.2.0.9001 or newer. Once the plugin is listed in NINA's plugin manager (Plugins > Available), install it there. Until then, or for a specific version, download `SkyFlat.Plugin.<version>.zip` from the [releases](https://github.com/jewzaam/nina-multi-filter-sky-flats/releases), close NINA and unpack it into `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`. From a clone, close NINA and run `make install`; `make uninstall` removes it.
 
 ## Releasing
 
