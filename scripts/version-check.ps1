@@ -13,5 +13,5 @@ if (-not $env:BASE_REF) { 'BASE_REF not set; skipping bump check.'; return }
 $base = git show "origin/$($env:BASE_REF):$AssemblyInfoRelative" 2>$null
 if ($LASTEXITCODE -ne 0 -or -not $base) { "No AssemblyInfo on origin/$($env:BASE_REF); initial release."; return }
 $baseVer = Get-AssemblyVersion ($base -join "`n")
-if ($baseVer -eq $av) { throw "Version not bumped: still $av on origin/$($env:BASE_REF)" }
+if ([version]$av -le [version]$baseVer) { throw "Version not bumped: $av is not above $baseVer on origin/$($env:BASE_REF)" }
 "Bumped: $baseVer -> $av"

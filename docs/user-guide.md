@@ -1,8 +1,8 @@
 # Multi-Filter Sky Flats: user guide
 
-The instruction goes down the list of filters that are switched on. For each one it changes the filter, takes one test frame, and waits (retrying every 10 seconds) until the sky is right for that filter. Then NINA's Sky Flat takes the flats. If the sky has gone past the filter, it logs a warning and moves to the next one.
+The instruction goes down the list of filters that are switched on. For each one it changes the filter, takes one test frame, and takes another every 10 seconds until the sky suits that filter. Then NINA's Sky Flat takes the flats. If the sky has passed the filter, it logs a warning and moves to the next one. It decides a filter is passed only after a test frame at the other end of its exposure range agrees.
 
-The test frame uses the filter's longest exposure while the Sun is rising and the shortest while it is setting. The instruction decides which way the Sun is going each time it starts.
+The test frame uses the filter's longest exposure while the Sun is rising and the shortest while it is setting. It works out which way the Sun is moving each time it starts, from the observatory location in the NINA profile.
 
 Put the instruction in an instruction set with "Loop for iterations" set to 1, or NINA repeats it. Add a "Loop until Sun Altitude" condition to stop it at the end of twilight. [sequences/multi-filter-flats-morning.json](../sequences/multi-filter-flats-morning.json) is an example.
 
@@ -28,6 +28,6 @@ Add filter lists the filters in the NINA profile that are not in the list yet. A
 
 ## Order
 
-Order the list by the exposure each filter needs. For evening flats, before imaging, put the filter needing the longest exposure first and the shortest last. For morning flats, the reverse. A tool such as the Exposure Calculator plugin can help rank your filters.
+Order the list by the exposure each filter needs. For evening flats, before imaging, put the longest exposure first and the shortest last. For morning flats, reverse that. The Exposure Calculator plugin can help rank your filters.
 
-For one rig on one morning, see [validation.md](validation.md).
+Measurements from one rig on one morning: [validation.md](validation.md).

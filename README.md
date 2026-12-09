@@ -1,6 +1,6 @@
 # nina-sky-flat-calculator
 
-A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another, and does not return until each filter has its flats or the sky is past that filter.
+A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another. It finishes when each filter has its flats or the sky has passed that filter.
 
 [![test](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/test.yml) [![quality](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/quality.yml) [![reachability](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml/badge.svg)](https://github.com/jewzaam/nina-sky-flat-calculator/actions/workflows/reachability.yml)
 
@@ -8,16 +8,16 @@ A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes s
 
 - [User guide](docs/user-guide.md): settings and behavior.
 - [Description](docs/description.md): the text NINA shows for the plugin; copied into the build by `make sync-description`.
-- [Research](docs/research.md): twilight sky brightness and the sources for it. Earlier versions of the plugin modelled the sky; this is the background for that.
+- [Research](docs/research.md): twilight sky brightness and the sources for it. Earlier versions of the plugin modelled the sky, and this is the background for that.
 - [Validation data](docs/validation.md): measurements from real morning flats.
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md): layout, and what has and has not been tested.
 
 ## Using it
 
-The [user guide](docs/user-guide.md) covers setup, every setting, what the instruction does while it runs and what to do when something goes wrong. Sample sequences are in `sequences/`; `scripts/new-table-sequence.ps1` writes others.
+The [user guide](docs/user-guide.md) covers every setting and what the instruction does while it runs. Sample sequences are in `sequences/`; `scripts/new-table-sequence.ps1` writes others.
 
-`sequences/c9e-sky-flat-test-native.json` collects morning data using only NINA's own instructions, with no plugin. `scripts/new-native-test-sequence.ps1` writes others.
+`sequences/c9e-sky-flat-test-native.json` collects morning data with NINA's own instructions only. `scripts/new-native-test-sequence.ps1` writes others.
 
 ## Installation
 
@@ -37,7 +37,7 @@ To list the plugin in NINA, run `make publish-manifest` yourself. It uses your `
 
 ## Security
 
-The plugin stores nothing outside the sequence file, holds no personal data, and makes no network calls.
+The plugin stores nothing outside the sequence file, holds no personal data and makes no network calls.
 
 ## License
 

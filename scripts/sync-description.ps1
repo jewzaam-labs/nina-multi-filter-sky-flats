@@ -10,7 +10,7 @@ $guide = Join-Path $Root 'docs/description.md'
 $text = (Get-Content $guide -Raw -Encoding utf8) -replace "`r`n", "`n"
 $text = ($text -replace '^# [^\n]*\n+', '').Trim()
 $ver = Get-AssemblyVersion (Get-AssemblyInfoText)
-$text = [regex]::Replace($text, '\]\((?!https?://|#)([^)]+)\)', { param($m) $u = [uri]::new([uri]"https://x/docs/", $m.Groups[1].Value).AbsolutePath; "](https://github.com/jewzaam/nina-sky-flat-calculator/blob/$ver$u)" })
+$text = [regex]::Replace($text, '\]\((?!https?://|#)([^)]+)\)', { param($m) $u = [uri]::new([uri]"https://x/docs/", $m.Groups[1].Value); $u = $u.AbsolutePath + $u.Query + $u.Fragment; "](https://github.com/jewzaam/nina-sky-flat-calculator/blob/$ver$u)" })
 if ($text.Length -gt 10000) { throw "Long description is $($text.Length) characters; the manifest schema allows 10000. Shorten docs/description.md." }
 $literal = $text.Replace('\', '\\').Replace('"', '\"').Replace("`n", '\n')
 $line = 'AssemblyMetadata("LongDescription", "' + $literal + '")'

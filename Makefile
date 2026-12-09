@@ -23,17 +23,17 @@ test-unit: ## Build the plugin and run the unit tests
 test-coverage: ## Fail if SkyFlat.Core line coverage is below 90%
 	$(PWSH) -File scripts/check.ps1 -Coverage
 
-sync-description: ## Write docs/user-guide.md into the plugin's LongDescription (AssemblyInfo.cs)
+sync-description: ## Write docs/description.md into the plugin's LongDescription (AssemblyInfo.cs)
 	$(PWSH) -File scripts/sync-description.ps1
 
-test-description: ## Fail if the plugin's LongDescription differs from docs/user-guide.md
+test-description: ## Fail if the plugin's LongDescription differs from docs/description.md
 	$(PWSH) -File scripts/sync-description.ps1 -Check
 
 version-check: ## Validate the AssemblyInfo version (and that it is bumped vs origin/$BASE_REF when set)
 	$(PWSH) -File scripts/version-check.ps1
 
 test-manifest: ## Validate manifest.json against the vendored NINA manifest schema
-	npx --yes -p ajv-cli@5 -p ajv-formats@2 ajv validate -s scripts/manifest.schema.json -d manifest.json -c ajv-formats --strict=false
+	npx --yes -p ajv-cli@5.0.0 -p ajv-formats@2.1.1 ajv validate -s scripts/manifest.schema.json -d manifest.json -c ajv-formats --strict=false
 
 restore: ## Restore packages (RESTORE_FLAGS=--locked-mode in CI)
 	dotnet restore SkyFlat.sln $(RESTORE_FLAGS)

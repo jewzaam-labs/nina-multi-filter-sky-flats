@@ -15,6 +15,22 @@ public class FlatSeekTests
     public void ClassifyUsesTheTargetBandOfNinasSkyFlat(double mean, Level expected) =>
         Assert.Equal(expected, FlatSeek.Classify(mean, 16, 0.5, 0.1));
 
+    [Theory]
+    [InlineData(29491.1, Level.TooDim)]     // just under 0.45 * 65536
+    [InlineData(29491.2, Level.InRange)]    // exactly on the lower edge is in range
+    [InlineData(36044.8, Level.InRange)]    // exactly on the upper edge is in range
+    [InlineData(36044.9, Level.TooBright)]
+    public void ClassifyEdgesBelongToTheBand(double mean, Level expected) =>
+        Assert.Equal(expected, FlatSeek.Classify(mean, 16, 0.5, 0.1));
+
+    [Theory]
+    [InlineData(8, 100, Level.TooDim)]
+    [InlineData(8, 128, Level.InRange)]
+    [InlineData(14, 8192, Level.InRange)]
+    [InlineData(14, 12000, Level.TooBright)]
+    public void ClassifyWorksAtOtherBitDepths(int bits, double mean, Level expected) =>
+        Assert.Equal(expected, FlatSeek.Classify(mean, bits, 0.5, 0.1));
+
     [Fact]
     public void ClassifyScalesWithTheBitDepth() =>
         Assert.Equal(Level.InRange, FlatSeek.Classify(2048, 12, 0.5, 0.1));

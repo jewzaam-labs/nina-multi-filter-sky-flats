@@ -1,7 +1,16 @@
 # Changelog
 
-## 0.1.10 (unreleased)
+## 0.1.13
 
-- Multi-Filter Sky Flats instruction (put it in an instruction set with "Loop for iterations" 1 and "Loop until Sun Altitude"): an ordered list of filters inside the instruction, each with its own exposure limits, binning, gain and offset and a Run switch. It takes them in list order, retrying each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions and conditions; nothing is stored outside the sequence. A new row starts from the filter's Flat Wizard values in the NINA profile.
+- A filter is skipped as passed only after a test frame at the far end of its exposure range agrees. Before, the last frame of NINA's failed search decided it, which could skip a filter the sky had not passed, and a filter already past its window cost a full search.
+- A filter that gets fewer flats than asked now says so (warning and notification).
+- The start check now refuses a filter listed twice and gain or offset below -1, and says which row. Both failed before, a duplicate with a raw exception and a bad gain with a camera error mid-run. An unnamed row is still skipped like a filter that is not in the wheel list. A profile location of 0, 0 only warns. A run no longer changes when rows are edited while it runs.
+- The failure after a run with no flats names the Sun direction and each filter's outcome, and also covers filters skipped for not being in the wheel list.
+- Min exposure 0 is raised to 0.01 s for NINA's Sky Flat, so its search never asks the camera for microseconds.
+- Release: the GitHub release is created as a draft and published after its assets are checked, the checkout keeps no credentials, restores are locked, the manifest check tools are pinned, and the manifest is submitted under the folder layout the manifests repository asks for. The version check requires a higher version, not just a different one.
+- Workflow actions updated, still pinned by commit: checkout 7.0.1, setup-dotnet 6.1.0, setup-python 7.1.0.
+## 0.1.10
+
+- Multi-Filter Sky Flats instruction (put it in an instruction set with "Loop for iterations" 1 and "Loop until Sun Altitude"): an ordered list of filters inside the instruction, each with its own exposure limits, binning, gain, offset and a Run switch. It takes them in list order and retries each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions and conditions. Nothing is stored outside the sequence. A new row starts from the filter's Flat Wizard values in the NINA profile.
 - Release pipeline: `make build-package` / `build-manifest` / `test-manifest` / `publish-manifest`, and a `release` workflow that tags and publishes the zip and `manifest.json` when the version is new.
-- Sample sequences: the instruction's nesting, and a plugin-free morning data-collection sequence.
+- Sample sequences: the instruction's nesting, and a morning data-collection sequence that uses no plugin.

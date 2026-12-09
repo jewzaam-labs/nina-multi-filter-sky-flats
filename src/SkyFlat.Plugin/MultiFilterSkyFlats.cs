@@ -86,7 +86,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     public ObservableCollection<FilterFlatRow> Filters
     {
         get => filters;
-        set { filters = value ?? new(); RaisePropertyChanged(); RefreshAvailableFilters(); }
+        set { filters = value == null ? new() : new ObservableCollection<FilterFlatRow>(value.Where(r => r != null)); RaisePropertyChanged(); RefreshAvailableFilters(); }
     }
 
     // ---- editing the list (UI) ----
@@ -171,6 +171,13 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         Logger.Debug($"SkyFlat: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
         var problems = SettingsIssues();
         if (problems.Count > 0) throw Fail(string.Join("; ", problems));
+        var site = profile.ActiveProfile.AstrometrySettings;
+        if (site.Latitude == 0 && site.Longitude == 0)
+        {
+            // 0/0 is NINA's default for an unset location, but it is also a real place, so this warns instead of blocking the run.
+            Logger.Warning("SkyFlat: the profile location is 0, 0; if that is not your site the Sun direction will be wrong");
+            Notification.ShowWarning("Multi-Filter Sky Flats: the profile location is 0, 0. If that is not your site, set it in the NINA profile.");
+        }
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
         Logger.Info($"SkyFlat: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
@@ -189,7 +196,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             var left = results.Where(kv => kv.Value.State == State.NotReached).Select(kv => kv.Key).ToList();
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
         }
-        if (results.Values.All(v => v.State == State.Passed)) throw Fail("every filter was already passed by the sky, no flats were taken");
+        if (!results.Values.Any(v => v.State == State.Done)) throw Fail($"no flats were taken (Sun {(sunSetting ? "setting" : "rising")}): " + string.Join(", ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
     }
 
     void ReportStatus(IProgress<ApplicationStatus> progress, string text) => progress?.Report(new ApplicationStatus { Source = Name, Status = text });
@@ -212,8 +219,10 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (FlatsPerFilter < 1 || FlatsPerFilter > 500) i.Add("Flats per filter must be 1 to 500");
         if (!(TargetPercent >= 5 && TargetPercent <= 95)) i.Add("Histogram target must be 5 to 95 %");
         if (!(TolerancePercent >= 1 && TolerancePercent <= 50)) i.Add("Tolerance must be 1 to 50 %");
-        var enabled = filters.Where(r => r.Enabled).ToList();
+        var enabled = filters.Where(r => r != null && r.Enabled).ToList();
         if (enabled.Count == 0) i.Add("Add at least one filter and switch it on");
+        // An unnamed row is not blocked: as before, it is skipped like any filter that is not in the wheel list.
+        foreach (var d in enabled.Where(r => !string.IsNullOrWhiteSpace(r.Name)).GroupBy(r => r.Name).Where(g => g.Count() > 1)) i.Add($"{d.Key} is in the list more than once");
         if (enabled.Count > 1 && enabled.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) i.Add("The (current filter) row cannot be mixed with named filters");
         foreach (var r in enabled)
         {
@@ -221,6 +230,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             if (r.MaxExposure <= r.MinExposure) i.Add($"{r.Name}: max exposure ({r.MaxExposure} s) must be greater than min ({r.MinExposure} s)");
             else if (r.MaxExposure < FlatSeek.ShortestProbe) i.Add($"{r.Name}: max exposure must be at least {FlatSeek.ShortestProbe} s");
             if (r.Binning < 1 || r.Binning > 4) i.Add($"{r.Name}: binning must be 1x1 to 4x4");
+            if (r.Gain < -1 || r.Offset < -1) i.Add($"{r.Name}: gain and offset cannot be below -1 (leave empty for the camera setting)");
         }
         return i;
     }
@@ -240,7 +250,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     /// </summary>
     (List<FilterFlatRow> Order, Dictionary<string, FilterInfo> Infos, List<string> Skipped) ResolveFilters()
     {
-        var order = filters.Where(r => r.Enabled).ToList();
+        var order = filters.Where(r => r.Enabled).Select(r => r.Copy()).ToList(); // edits made while it runs do not apply
         var infos = new Dictionary<string, FilterInfo>();
         var skipped = new List<string>();
         bool onlyCurrent = order.All(r => r.Name == FilterFlatRow.CurrentFilterName);
@@ -274,45 +284,58 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         while (true)
         {
             token.ThrowIfCancellationRequested();
-            var (frame, bits) = await ReadinessFrame(r, info, target, tol, progress, token);
+            var frame = await Probe(r, info, FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure), target, tol, progress, token);
             if (!FlatSeek.IsReady(sunSetting, frame))
             {
                 ReportStatus(progress, $"{r.Name} (waiting)");
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
                 continue;
             }
+            // A frame on the "passed" side at the near end of the range does not prove the sky is past this filter; the far end does.
+            if (FlatSeek.IsPassed(sunSetting, frame) && await PassedAtFarEnd(r, info, target, tol, progress, token)) return PassedResult(r);
 
             ReportStatus(progress, $"{r.Name} (capturing)");
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
                 Logger.Info($"SkyFlat: {r.Name}: {taken} of {FlatsPerFilter} flats taken");
+                if (taken < FlatsPerFilter)
+                {
+                    Logger.Warning($"SkyFlat: {r.Name}: only {taken} of {FlatsPerFilter} flats, Sky Flat stopped early (see the NINA log)");
+                    Notification.ShowWarning($"Sky flats: {r.Name} got only {taken} of {FlatsPerFilter} flats");
+                }
                 return new Result(State.Done, $"{taken} of {FlatsPerFilter} flats");
             }
             if (!(adu > 0))
             {
-                Logger.Warning($"SkyFlat: {r.Name}: Sky Flat took no flats and measured no mean (attempt {blind + 1} of {MaxBlindAttempts})");
+                Logger.Warning($"SkyFlat: {r.Name}: Sky Flat took no flats and no mean was read, the reason is in the NINA log (attempt {blind + 1} of {MaxBlindAttempts})");
                 if (++blind >= MaxBlindAttempts) throw Fail($"{r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
                 continue;
             }
             blind = 0;
-            var level = FlatSeek.Classify(adu, bits, target, tol);
-            Logger.Info($"SkyFlat: {r.Name}: Sky Flat found no exposure, last mean {adu:0} -> {level}");
-            if (FlatSeek.IsPassed(sunSetting, level))
-            {
-                Logger.Warning($"SkyFlat: {r.Name}: the sky has passed this filter (too {(sunSetting ? "dim" : "bright")}), moving on");
-                Notification.ShowWarning($"Sky flats: {r.Name} passed by the sky, no flats");
-                return new Result(State.Passed, "passed (no flats)");
-            }
+            Logger.Info($"SkyFlat: {r.Name}: Sky Flat found no exposure, last mean {adu:0}");
+            if (await PassedAtFarEnd(r, info, target, tol, progress, token)) return PassedResult(r);
+            ReportStatus(progress, $"{r.Name} (waiting)");
+            await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
         }
     }
 
-    /// <summary>One exposure (the longest exposure while the Sun is rising, the shortest while it is setting) and where its mean sits against the target band.</summary>
-    async Task<(Level Level, int Bits)> ReadinessFrame(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
+    /// <summary>One frame at the other end of the exposure range from the readiness frame: the sky is past this filter only if even that is on the passed side.</summary>
+    async Task<bool> PassedAtFarEnd(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
+        => FlatSeek.IsPassed(sunSetting, await Probe(r, info, FlatSeek.ReadinessExposure(!sunSetting, r.MinExposure, r.MaxExposure), target, tol, progress, token));
+
+    Result PassedResult(FilterFlatRow r)
     {
-        double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
-        Logger.Debug($"SkyFlat: {r.Name}: readiness frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
+        Logger.Warning($"SkyFlat: {r.Name}: the sky has passed this filter (Sun {(sunSetting ? "setting" : "rising")}, too {(sunSetting ? "dim" : "bright")}), moving on");
+        Notification.ShowWarning($"Sky flats: {r.Name} passed by the sky, no flats");
+        return new Result(State.Passed, "passed (no flats)");
+    }
+
+    /// <summary>One snapshot at the given exposure and where its mean sits against the target band.</summary>
+    async Task<Level> Probe(FilterFlatRow r, FilterInfo info, double exposure, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
+    {
+        Logger.Debug($"SkyFlat: {r.Name}: test frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
         ReportStatus(progress, $"{r.Name} (checking)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
@@ -321,16 +344,15 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         int bits = data.Properties.BitDepth;
         var level = FlatSeek.Classify(mean, bits, target, tol);
         Logger.Debug($"SkyFlat: {r.Name}: {bits}-bit, band {target * Math.Pow(2, bits) * (1 - tol):0}-{target * Math.Pow(2, bits) * (1 + tol):0} counts (target {target:0.00} of full scale, +-{tol:0.00} of target)");
-        Logger.Info($"SkyFlat: {r.Name}: readiness frame {exposure:0.###} s mean {mean:0} -> {level}");
-        return (level, bits);
+        Logger.Info($"SkyFlat: {r.Name}: test frame {exposure:0.###} s mean {mean:0} -> {level}");
+        return level;
     }
-
     /// <summary>NINA's own Sky Flat with this row's settings; returns how many flats it took and, if none, the last mean it measured.</summary>
     async Task<(int Taken, double LastMean)> TakeFlats(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         var flat = new NinaSkyFlat(profile, camera, telescope, imaging, imageSave, imageHistory, filterWheel, twilight)
         {
-            MinExposure = r.MinExposure,
+            MinExposure = Math.Max(r.MinExposure, FlatSeek.ShortestProbe), // 0 would let the search ask the camera for microseconds
             MaxExposure = r.MaxExposure,
             HistogramTargetPercentage = target,
             HistogramTolerancePercentage = tol,
