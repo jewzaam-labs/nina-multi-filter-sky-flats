@@ -156,6 +156,7 @@ public class MultiFilterSkyFlats : SequenceItem
         catch (Exception e) { Logger.Error("SkyFlat: multi-filter run failed", e); throw; }
         finally
         {
+            progress?.Report(new ApplicationStatus { Source = Name, Status = string.Empty }); // the "checking again" note must not outlive the run
             Logger.Info("SkyFlat: multi-filter run finished: " + string.Join("; ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
             var left = results.Where(kv => kv.Value.State == State.NotReached).Select(kv => kv.Key).ToList();
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
@@ -232,6 +233,7 @@ public class MultiFilterSkyFlats : SequenceItem
                 continue;
             }
 
+            progress?.Report(new ApplicationStatus { Source = Name, Status = string.Empty });
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
