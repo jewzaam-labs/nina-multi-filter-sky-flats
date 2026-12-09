@@ -5,7 +5,7 @@
 #      (the authoritative copy: its checksum pins the released zip).
 #   2. Validates it against the vendored schema (make test-manifest).
 #   3. In your clone of nina.plugin.manifests (two remotes: isbeorn's and your fork, found by URL),
-#      syncs main, branches multi-filter-sky-flats/<version>, adds manifests/m/Multi-Filter Sky Flats/manifest.<version>.json,
+#      syncs main, branches multi-filter-sky-flats/<version>, adds manifests/m/Multi-Filter Sky Flats/<min NINA version>/<version>/manifest.json,
 #      pushes to the fork and opens the PR (or reports the open one).
 # Clone default: ~/source/nina.plugin.manifests, override with -ManifestsRepoDir.
 param(
@@ -17,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'plugin-info.ps1')
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)" } }
 $ver = Get-AssemblyVersion (Get-AssemblyInfoText)
+$min = if ((Get-AssemblyInfoText) -match 'MinimumApplicationVersion",\s*"([^"]+)"') { $Matches[1] } else { throw 'MinimumApplicationVersion missing' }
 Push-Location $Root
 try {
     Remove-Item manifest.json -ErrorAction SilentlyContinue
@@ -40,9 +41,9 @@ try {
     git reset --hard "$up/main"; Check 'reset'
     $branch = "multi-filter-sky-flats/$ver"
     git checkout -B $branch; Check 'branch'
-    $dir = 'manifests/m/Multi-Filter Sky Flats'
+    $dir = "manifests/m/Multi-Filter Sky Flats/$min/$ver"
     New-Item -ItemType Directory -Force $dir | Out-Null
-    $dest = Join-Path $dir "manifest.$ver.json"
+    $dest = Join-Path $dir 'manifest.json'
     Copy-Item $manifest $dest -Force
     git add -- $dest; Check 'add'
     if (-not (git diff --staged --name-only)) { 'Already in upstream; nothing to submit.'; return }

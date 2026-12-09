@@ -17,11 +17,14 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      RESTORE_FLAGS: --locked-mode
     steps:
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false # nothing after this step needs git write access
       - name: Set up .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
@@ -35,7 +38,7 @@ jobs:
       - name: Install make
         run: choco install make --version=4.4.1 --no-progress -y
       - name: Restore (locked)
-        run: make restore RESTORE_FLAGS=--locked-mode
+        run: make restore
       - name: Full gate
         run: make check
       - name: Read version
@@ -68,5 +71,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.ver.outputs.version }}
         run: |
-          gh release create "$VER" "SkyFlat.Plugin.$VER.zip" manifest.json --target "$GITHUB_SHA" --title "Multi-Filter Sky Flats $VER" --generate-notes
-          curl -fsIL "https://github.com/$GITHUB_REPOSITORY/releases/download/$VER/SkyFlat.Plugin.$VER.zip" >/dev/null
+          # Draft first, so a failed upload never leaves a published release (and its tag) without assets.
+          if [ "$(gh release view "$VER" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then gh release delete "$VER" --yes; fi
+          gh release create "$VER" "SkyFlat.Plugin.$VER.zip" manifest.json --draft --target "$GITHUB_SHA" --title "Multi-Filter Sky Flats $VER" --generate-notes
+          ASSETS=$(gh release view "$VER" --json assets --jq ".assets[].name")
+          echo "$ASSETS" | grep -qx "SkyFlat.Plugin.$VER.zip" && echo "$ASSETS" | grep -qx "manifest.json"
+          gh release edit "$VER" --draft=false
