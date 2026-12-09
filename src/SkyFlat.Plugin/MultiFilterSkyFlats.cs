@@ -8,6 +8,7 @@ using NINA.Astrometry.Interfaces;
 using NINA.Core.Model;
 using NINA.Core.Model.Equipment;
 using NINA.Core.Utility;
+using NINA.Core.Locale;
 using NINA.Core.Utility.Notification;
 using NINA.Equipment.Interfaces.Mediator;
 using NINA.Equipment.Model;
@@ -143,9 +144,9 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     public bool Validate()
     {
         var i = new List<string>();
-        if (!camera.GetInfo().Connected) i.Add("Camera not connected");
+        if (!camera.GetInfo().Connected) i.Add(Loc.Instance["LblCameraNotConnected"]);
         var enabled = filters.Where(r => r.Enabled).ToList();
-        if (enabled.Any(r => r.Name != FilterFlatRow.CurrentFilterName) && !filterWheel.GetInfo().Connected) i.Add("Filter wheel not connected");
+        if (enabled.Any(r => r.Name != FilterFlatRow.CurrentFilterName) && !filterWheel.GetInfo().Connected) i.Add(Loc.Instance["LblFilterWheelNotConnected"]);
         Issues = i;
         return i.Count == 0;
     }
@@ -194,7 +195,6 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     void ValidateSettings()
     {
-        if (!camera.GetInfo().Connected) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: camera not connected");
         if (FlatsPerFilter < 1 || FlatsPerFilter > 500) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: flats per filter must be 1 to 500");
         if (!(TargetPercent >= 5 && TargetPercent <= 95 && TolerancePercent >= 1 && TolerancePercent <= 50))
             throw new SequenceEntityFailedException("Multi-Filter Sky Flats: target must be 5-95 % and tolerance 1-50 %");
