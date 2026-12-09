@@ -27,7 +27,7 @@ jobs:
       - name: Restore (locked)
         run: dotnet restore SkyFlat.sln --locked-mode
       - name: Install make
-        run: choco install make --no-progress -y
+        run: choco install make --version=4.4.1 --no-progress -y
       - name: Format check
         run: make test-format
       - name: Plugin description matches the user guide

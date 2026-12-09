@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install make
-        run: choco install make --no-progress -y
+        run: choco install make --version=4.4.1 --no-progress -y
       - name: Restore (locked)
         run: make restore RESTORE_FLAGS=--locked-mode
       - name: Full gate

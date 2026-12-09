@@ -2,6 +2,7 @@
 using Newtonsoft.Json;
 using NINA.Core.Model.Equipment;
 using NINA.Core.Utility;
+using SkyFlat.Core;
 
 namespace SkyFlat.Plugin;
 
@@ -32,7 +33,7 @@ public class FilterFlatRow : BaseINPC
     [JsonProperty] public int? Gain { get => gain; set { gain = value; RaisePropertyChanged(); } }
     [JsonProperty] public int? Offset { get => offset; set { offset = value; RaisePropertyChanged(); } }
 
-    public bool IsValid => MinExposure >= 0 && MaxExposure > MinExposure && Binning >= 1 && Binning <= 4;
+    public bool IsValid => MinExposure >= 0 && MaxExposure > MinExposure && MaxExposure >= FlatSeek.ShortestProbe && Binning >= 1 && Binning <= 4;
     public BinningMode BinningMode => new((short)Binning, (short)Binning);
     /// <summary>NINA's value for "camera default" is -1.</summary>
     public int GainOrDefault => Gain ?? -1;

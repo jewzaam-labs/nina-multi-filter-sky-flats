@@ -177,7 +177,7 @@ public class MultiFilterSkyFlats : SequenceItem
         var enabled = filters.Where(r => r.Enabled).ToList();
         if (enabled.Count == 0) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: add at least one filter and switch it on");
         var bad = enabled.FirstOrDefault(r => !r.IsValid);
-        if (bad != null) throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: check {bad.Name} (max exposure must exceed min, binning 1-4)");
+        if (bad != null) throw new SequenceEntityFailedException($"Multi-Filter Sky Flats: check {bad.Name} (max exposure must exceed min and be at least 0.01 s, binning 1-4)");
     }
 
     /// <summary>
