@@ -246,12 +246,12 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             var (frame, bits) = await ReadinessFrame(r, info, target, tol, progress, token);
             if (!FlatSeek.IsReady(sunSetting, frame))
             {
-                ReportStatus(progress, $"{r.Name}: sky not ready ({frame}), checking again in {NotYetSeconds} s");
+                ReportStatus(progress, $"{r.Name}: waiting ({(frame == Level.TooDim ? "too dim" : "too bright")})");
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
                 continue;
             }
 
-            ReportStatus(progress, $"{r.Name}: sky is ready, taking {FlatsPerFilter} flats");
+            ReportStatus(progress, $"{r.Name}: taking flats");
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
@@ -282,7 +282,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     {
         double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
         Logger.Debug($"SkyFlat: {r.Name}: readiness frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
-        ReportStatus(progress, $"{r.Name}: checking if the sky is ready ({exposure:0.###} s test frame)");
+        ReportStatus(progress, $"{r.Name}: checking sky ({exposure:0.###} s)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
         await imaging.PrepareImage(data, new PrepareImageParameters(true, false), token);
