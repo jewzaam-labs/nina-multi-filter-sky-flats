@@ -156,13 +156,15 @@ public class MultiFilterSkyFlats : SequenceItem
         catch (Exception e) { Logger.Error("SkyFlat: multi-filter run failed", e); throw; }
         finally
         {
-            progress?.Report(new ApplicationStatus { Source = Name, Status = string.Empty }); // the "checking again" note must not outlive the run
+            ReportStatus(progress, string.Empty); // the last note must not outlive the run
             Logger.Info("SkyFlat: multi-filter run finished: " + string.Join("; ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
             var left = results.Where(kv => kv.Value.State == State.NotReached).Select(kv => kv.Key).ToList();
             if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
         }
         if (results.Values.All(v => v.State == State.Passed)) throw new SequenceEntityFailedException("Multi-Filter Sky Flats: every filter was already passed by the sky, no flats were taken");
     }
+
+    void ReportStatus(IProgress<ApplicationStatus> progress, string text) => progress?.Report(new ApplicationStatus { Source = Name, Status = text });
 
     /// <summary>Sun rising or setting, from NINA's own Sun altitude now and in five minutes at the profile's site.</summary>
     bool IsSunSetting()
@@ -221,19 +223,19 @@ public class MultiFilterSkyFlats : SequenceItem
         double target = TargetPercent / 100, tol = TolerancePercent / 100;
         int blind = 0;
         Logger.Debug($"SkyFlat: {r.Name}: starting, changing filter: {info != null}");
-        if (info != null) await filterWheel.ChangeFilter(info, token, progress);
+        if (info != null) { ReportStatus(progress, $"{r.Name}: changing filter"); await filterWheel.ChangeFilter(info, token, progress); }
         while (true)
         {
             token.ThrowIfCancellationRequested();
             var (frame, bits) = await ReadinessFrame(r, info, target, tol, progress, token);
             if (!FlatSeek.IsReady(sunSetting, frame))
             {
-                progress?.Report(new ApplicationStatus { Source = Name, Status = $"{r.Name}: sky not ready ({frame}), checking again in {NotYetSeconds} s" });
+                ReportStatus(progress, $"{r.Name}: sky not ready ({frame}), checking again in {NotYetSeconds} s");
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
                 continue;
             }
 
-            progress?.Report(new ApplicationStatus { Source = Name, Status = string.Empty });
+            ReportStatus(progress, $"{r.Name}: sky is ready, taking {FlatsPerFilter} flats");
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
@@ -264,6 +266,7 @@ public class MultiFilterSkyFlats : SequenceItem
     {
         double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
         Logger.Debug($"SkyFlat: {r.Name}: readiness frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
+        ReportStatus(progress, $"{r.Name}: checking if the sky is ready ({exposure:0.###} s test frame)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
         await imaging.PrepareImage(data, new PrepareImageParameters(true, false), token);
