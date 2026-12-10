@@ -11,7 +11,7 @@ $text = (Get-Content $guide -Raw -Encoding utf8) -replace "`r`n", "`n"
 $text = [regex]::Replace($text, '<!--.*?-->', '', 'Singleline')   # hidden notes (attribution) are not for NINA
 $text = [regex]::Replace(($text -replace '^# [^\n]*\n+', ''), '\n{3,}', "`n`n").Trim()
 $ver = Get-AssemblyVersion (Get-AssemblyInfoText)
-$text = [regex]::Replace($text, '\]\((?!https?://|#)([^)]+)\)', { param($m) $u = [uri]::new([uri]"https://x/docs/", $m.Groups[1].Value); $u = $u.AbsolutePath + $u.Query + $u.Fragment; "](https://github.com/jewzaam/nina-multi-filter-sky-flats/blob/$ver$u)" })
+$text = [regex]::Replace($text, '\]\((?!https?://|#)([^)]+)\)', { param($m) $u = [uri]::new([uri]"https://x/docs/", $m.Groups[1].Value); $u = $u.AbsolutePath + $u.Query + $u.Fragment; "](https://github.com/jewzaam-labs/nina-multi-filter-sky-flats/blob/$ver$u)" })
 if ($text.Length -gt 10000) { throw "Long description is $($text.Length) characters; the manifest schema allows 10000. Shorten docs/description.md." }
 $literal = $text.Replace('\', '\\').Replace('"', '\"').Replace("`n", '\n')
 $line = 'AssemblyMetadata("LongDescription", "' + $literal + '")'

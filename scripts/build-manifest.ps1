@@ -16,7 +16,7 @@ function Parts($v, $what) {
 $ver = Get-AssemblyVersion $text
 $min = Meta 'MinimumApplicationVersion'
 if (-not $ver -or -not $min) { throw 'AssemblyVersion or MinimumApplicationVersion missing' }
-$zip = Join-Path $Root "SkyFlat.Plugin.$ver.zip"
+$zip = Join-Path $Root "NinaMultiFilterSkyFlats.$ver.zip"
 if (-not (Test-Path $zip)) { throw "Zip not found: $zip (run make build-package)" }
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $stream = [IO.File]::OpenRead($zip)

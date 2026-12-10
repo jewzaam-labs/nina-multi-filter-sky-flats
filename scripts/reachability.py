@@ -27,13 +27,12 @@ EXCLUDED_PREFIXES = (
     "tests/",
     "src/",
     "shots/",
-    "sequences/",
 )
 EXCLUDED_EXACT = {
     "ANALYSIS.md",
     "LICENSE",
     "Makefile",
-    "SkyFlat.sln",
+    "NinaMultiFilterSkyFlats.sln",
 }
 
 # Mirrors the .gitignore patterns relevant to enumeration. Avoids

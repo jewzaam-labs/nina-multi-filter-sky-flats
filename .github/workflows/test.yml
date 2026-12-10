@@ -23,7 +23,7 @@ jobs:
             8.0.x
             10.0.x
       - name: Restore (locked)
-        run: dotnet restore SkyFlat.sln --locked-mode
+        run: dotnet restore NinaMultiFilterSkyFlats.sln --locked-mode
       - name: Install make
         run: choco install make --version=4.4.1 --no-progress -y
       - name: Unit tests

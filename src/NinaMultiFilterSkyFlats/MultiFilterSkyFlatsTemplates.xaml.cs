@@ -2,7 +2,7 @@
 using System.ComponentModel.Composition;
 using System.Windows;
 
-namespace SkyFlat.Plugin;
+namespace NinaMultiFilterSkyFlats;
 
 [Export(typeof(ResourceDictionary))]
 public partial class MultiFilterSkyFlatsTemplates : ResourceDictionary

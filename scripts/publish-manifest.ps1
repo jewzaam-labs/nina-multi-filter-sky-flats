@@ -10,7 +10,7 @@
 # Clone default: ~/source/nina.plugin.manifests, override with -ManifestsRepoDir.
 param(
     [string]$ManifestsRepoDir = (Join-Path $HOME 'source/nina.plugin.manifests'),
-    [string]$Repo = 'jewzaam/nina-multi-filter-sky-flats',
+    [string]$Repo = 'jewzaam-labs/nina-multi-filter-sky-flats',
     [string]$UpstreamRepo = 'isbeorn/nina.plugin.manifests'
 )
 $ErrorActionPreference = 'Stop'

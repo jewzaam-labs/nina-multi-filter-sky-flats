@@ -3,10 +3,10 @@ using System.ComponentModel.Composition;
 using NINA.Plugin;
 using NINA.Plugin.Interfaces;
 
-namespace SkyFlat.Plugin;
+namespace NinaMultiFilterSkyFlats;
 
 /// <summary>Plugin manifest. The plugin is one sequencer instruction (<see cref="MultiFilterSkyFlats"/>) and keeps no settings of its own.</summary>
 [Export(typeof(IPluginManifest))]
-public class SkyFlatPlugin : PluginBase
+public class MultiFilterSkyFlatsPlugin : PluginBase
 {
 }

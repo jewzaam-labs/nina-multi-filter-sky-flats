@@ -45,7 +45,7 @@ jobs:
         id: ver
         shell: bash
         run: |
-          VER=$(sed -nE 's/.*AssemblyVersion\("([0-9.]+)"\).*/\1/p' src/SkyFlat.Plugin/Properties/AssemblyInfo.cs)
+          VER=$(sed -nE 's/.*AssemblyVersion\("([0-9.]+)"\).*/\1/p' src/NinaMultiFilterSkyFlats/Properties/AssemblyInfo.cs)
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --tags origin "refs/tags/$VER" >/dev/null 2>&1; then
             echo "Tag $VER exists, nothing to release"
@@ -60,7 +60,7 @@ jobs:
         if: steps.ver.outputs.skip == 'false'
         run: make build-manifest
         env:
-          INSTALLER_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.version }}/SkyFlat.Plugin.${{ steps.ver.outputs.version }}.zip
+          INSTALLER_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.version }}/NinaMultiFilterSkyFlats.${{ steps.ver.outputs.version }}.zip
       - name: Validate manifest
         if: steps.ver.outputs.skip == 'false'
         run: make test-manifest
@@ -73,7 +73,7 @@ jobs:
         run: |
           # Draft first, so a failed upload never leaves a published release (and its tag) without assets.
           if [ "$(gh release view "$VER" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then gh release delete "$VER" --yes; fi
-          gh release create "$VER" "SkyFlat.Plugin.$VER.zip" manifest.json --draft --target "$GITHUB_SHA" --title "Multi-Filter Sky Flats $VER" --generate-notes
+          gh release create "$VER" "NinaMultiFilterSkyFlats.$VER.zip" manifest.json --draft --target "$GITHUB_SHA" --title "Multi-Filter Sky Flats $VER" --generate-notes
           ASSETS=$(gh release view "$VER" --json assets --jq ".assets[].name")
-          echo "$ASSETS" | grep -qx "SkyFlat.Plugin.$VER.zip" && echo "$ASSETS" | grep -qx "manifest.json"
+          echo "$ASSETS" | grep -qx "NinaMultiFilterSkyFlats.$VER.zip" && echo "$ASSETS" | grep -qx "manifest.json"
           gh release edit "$VER" --draft=false

@@ -2,6 +2,13 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.16
+
+- Breaking: the assemblies, namespaces, solution and zip are renamed from SkyFlat.* to NinaMultiFilterSkyFlats (the zip is NinaMultiFilterSkyFlats.<version>.zip). The plugin GUID is unchanged. Sequences saved with the instruction name the old assembly and must have it added again. A manual install must delete SkyFlat.Plugin.dll and SkyFlat.Core.dll from the plugin folder first; `make install` does that.
+- Log lines start with `MultiFilterSkyFlats:` (not `SkyFlat:`, which reads like NINA's own instruction) and every notification starts with `Multi-Filter Sky Flats:`.
+- The repository moved to the jewzaam-labs organization; links follow it.
+- Removed the sample sequences, the scripts that generated them and the `.agent` notes.
+
 ## 0.1.15
 
 - Docs reworded as static documentation, with attribution to Claude Code (hidden in the guide, description and changelog, visible in the README, research and validation). Research and validation are marked as early-design artifacts.

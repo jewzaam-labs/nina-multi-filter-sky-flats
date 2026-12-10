@@ -6,7 +6,7 @@ The instruction goes down the list of filters that are switched on. For each one
 
 The test frame uses the filter's longest exposure while the Sun is rising and the shortest while it is setting. It works out which way the Sun is moving each time it starts, from the observatory location in the NINA profile.
 
-Put the instruction in an instruction set with "Loop for iterations" set to 1, or NINA repeats it. Add a "Loop until Sun Altitude" condition to stop it at the end of twilight. [sequences/multi-filter-flats-morning.json](../sequences/multi-filter-flats-morning.json) is an example.
+Put the instruction in an instruction set with "Loop for iterations" set to 1, or NINA repeats it. Add a "Loop until Sun Altitude" condition to stop it at the end of twilight.
 
 ## Settings
 

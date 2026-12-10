@@ -4,8 +4,8 @@
 # plugin-owned assemblies are listed. Add a DLL here if a PackageReference brings a new runtime
 # assembly that NINA does not bundle. Dot-sourced by install.ps1 and build-package.ps1.
 $ShipDlls = @(
-    'SkyFlat.Plugin.dll',
-    'SkyFlat.Core.dll'
+    'NinaMultiFilterSkyFlats.dll',
+    'NinaMultiFilterSkyFlats.Core.dll'
 )
 
 # Files shipped next to the DLLs (licence text travels with the binaries).
