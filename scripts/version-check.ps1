@@ -10,8 +10,10 @@ if ($av -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.0$') { throw "AssemblyVersion '$av' 
 if ($av -ne $afv) { throw "AssemblyVersion ($av) != AssemblyFileVersion ($afv)" }
 "Version OK: $av"
 if (-not $env:BASE_REF) { 'BASE_REF not set; skipping bump check.'; return }
-$base = git show "origin/$($env:BASE_REF):$AssemblyInfoRelative" 2>$null
-if ($LASTEXITCODE -ne 0 -or -not $base) { "No AssemblyInfo on origin/$($env:BASE_REF); initial release."; return }
+# Search by file name, not by the current path: the project folder may have been renamed since the base branch.
+$ErrorActionPreference = 'Continue' # git reports "no match" on stderr, which must not abort the script
+$base = git grep -h 'assembly: AssemblyVersion' "origin/$($env:BASE_REF)" -- '*AssemblyInfo.cs' 2>$null
+if (-not $base) { "No AssemblyInfo on origin/$($env:BASE_REF); initial release."; return }
 $baseVer = Get-AssemblyVersion ($base -join "`n")
 if ([version]$av -le [version]$baseVer) { throw "Version not bumped: $av is not above $baseVer on origin/$($env:BASE_REF)" }
 "Bumped: $baseVer -> $av"
