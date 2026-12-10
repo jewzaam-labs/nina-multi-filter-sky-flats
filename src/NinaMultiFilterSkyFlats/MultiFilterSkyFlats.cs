@@ -19,10 +19,10 @@ using NINA.Sequencer.SequenceItem;
 using NINA.Sequencer.Validations;
 using NINA.WPF.Base.Interfaces.Mediator;
 using NINA.WPF.Base.Interfaces.ViewModel;
-using SkyFlat.Core;
+using NinaMultiFilterSkyFlats.Core;
 using NinaSkyFlat = NINA.Sequencer.SequenceItem.FlatDevice.SkyFlat;
 
-namespace SkyFlat.Plugin;
+namespace NinaMultiFilterSkyFlats;
 
 /// <summary>
 /// Takes sky flats for a list of filters, in list order, and does not return until each enabled filter has its flats
@@ -66,7 +66,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         RowRemoveCommand = new Cmd(o => { if (o is FilterFlatRow r) { filters.Remove(r); RefreshAvailableFilters(); } });
         RowUpCommand = new Cmd(o => Move(o, -1));
         RowDownCommand = new Cmd(o => Move(o, 1));
-        Logger.Info("SkyFlat: Multi-Filter Sky Flats instruction created");
+        Logger.Info("MultiFilterSkyFlats: Multi-Filter Sky Flats instruction created");
     }
 
     public MultiFilterSkyFlats(MultiFilterSkyFlats c) : this(c.profile, c.camera, c.telescope, c.imaging, c.imageSave, c.imageHistory, c.filterWheel, c.twilight)
@@ -156,7 +156,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         if (i.Count > 0 && Status == SequenceEntityStatus.RUNNING)
         {
             var message = "Multi-Filter Sky Flats: " + string.Join("; ", i);
-            Logger.Error("SkyFlat: " + message);
+            Logger.Error("MultiFilterSkyFlats: " + message);
             Notification.ShowError(message);
         }
         return i.Count == 0;
@@ -168,33 +168,33 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        Logger.Debug($"SkyFlat: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
+        Logger.Debug($"MultiFilterSkyFlats: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
         var problems = SettingsIssues();
         if (problems.Count > 0) throw Fail(string.Join("; ", problems));
         var site = profile.ActiveProfile.AstrometrySettings;
         if (site.Latitude == 0 && site.Longitude == 0)
         {
             // 0/0 is NINA's default for an unset location, but it is also a real place, so this warns instead of blocking the run.
-            Logger.Warning("SkyFlat: the profile location is 0, 0; if that is not the observatory site the Sun direction will be wrong");
+            Logger.Warning("MultiFilterSkyFlats: the profile location is 0, 0; if that is not the observatory site the Sun direction will be wrong");
             Notification.ShowWarning("Multi-Filter Sky Flats: the profile location is 0, 0. If that is not the observatory site, set it in the NINA profile.");
         }
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
-        Logger.Info($"SkyFlat: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
+        Logger.Info($"MultiFilterSkyFlats: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
         var results = order.ToDictionary(r => r.Name, _ => new Result(State.NotReached, "not reached"));
         foreach (var s in skipped) results[s] = new Result(State.Skipped, "skipped (not in the NINA filter wheel list)");
         try
         {
             foreach (var r in order) results[r.Name] = await SeekFilter(r, infos.GetValueOrDefault(r.Name), progress, token);
         }
-        catch (OperationCanceledException) { Logger.Info("SkyFlat: multi-filter run cancelled (a Sun altitude loop condition, the sequence being stopped, or the user)"); throw; }
-        catch (Exception e) { Logger.Error("SkyFlat: multi-filter run failed", e); throw; }
+        catch (OperationCanceledException) { Logger.Info("MultiFilterSkyFlats: multi-filter run cancelled (a Sun altitude loop condition, the sequence being stopped, or the user)"); throw; }
+        catch (Exception e) { Logger.Error("MultiFilterSkyFlats: multi-filter run failed", e); throw; }
         finally
         {
             ReportStatus(progress, string.Empty); // the last note must not outlive the run
-            Logger.Info("SkyFlat: multi-filter run finished: " + string.Join("; ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
+            Logger.Info("MultiFilterSkyFlats: multi-filter run finished: " + string.Join("; ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
             var left = results.Where(kv => kv.Value.State == State.NotReached).Select(kv => kv.Key).ToList();
-            if (left.Count > 0) Notification.ShowWarning("Sky flats not taken: " + string.Join(", ", left));
+            if (left.Count > 0) Notification.ShowWarning("Multi-Filter Sky Flats: not taken: " + string.Join(", ", left));
         }
         if (!results.Values.Any(v => v.State == State.Done)) throw Fail($"no flats were taken (Sun {(sunSetting ? "setting" : "rising")}): " + string.Join(", ", results.Select(kv => $"{kv.Key} {kv.Value.Text}")));
     }
@@ -208,7 +208,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         var observer = new ObserverInfo { Latitude = site.Latitude, Longitude = site.Longitude, Elevation = site.Elevation };
         var now = DateTime.Now;
         double altNow = AstroUtil.GetSunAltitude(now, observer), altLater = AstroUtil.GetSunAltitude(now.AddMinutes(5), observer);
-        Logger.Debug($"SkyFlat: Sun altitude {altNow:0.00} now, {altLater:0.00} in 5 min at lat {site.Latitude:0.00} lon {site.Longitude:0.00} elev {site.Elevation:0} m, local time {now:yyyy-MM-dd HH:mm:ss}");
+        Logger.Debug($"MultiFilterSkyFlats: Sun altitude {altNow:0.00} now, {altLater:0.00} in 5 min at lat {site.Latitude:0.00} lon {site.Longitude:0.00} elev {site.Elevation:0} m, local time {now:yyyy-MM-dd HH:mm:ss}");
         return FlatSeek.IsSunSetting(altNow, altLater);
     }
 
@@ -239,7 +239,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     SequenceEntityFailedException Fail(string message)
     {
         message = "Multi-Filter Sky Flats: " + message;
-        Logger.Error("SkyFlat: " + message);
+        Logger.Error("MultiFilterSkyFlats: " + message);
         Notification.ShowError(message);
         return new SequenceEntityFailedException(message);
     }
@@ -254,17 +254,17 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         var infos = new Dictionary<string, FilterInfo>();
         var skipped = new List<string>();
         bool onlyCurrent = order.All(r => r.Name == FilterFlatRow.CurrentFilterName);
-        if (onlyCurrent) { Logger.Info("SkyFlat: using the current filter, no filter changes"); return (order, infos, skipped); }
+        if (onlyCurrent) { Logger.Info("MultiFilterSkyFlats: using the current filter, no filter changes"); return (order, infos, skipped); }
         if (order.Any(r => r.Name == FilterFlatRow.CurrentFilterName)) throw Fail("the current-filter row cannot be mixed with named filters");
         if (!filterWheel.GetInfo().Connected) throw Fail("connect the filter wheel");
 
         var wheel = ProfileFilters();
-        Logger.Debug("SkyFlat: filter wheel connected, profile filters: " + string.Join(", ", wheel.Select(f => $"{f.Name} (pos {f.Position})")));
+        Logger.Debug("MultiFilterSkyFlats: filter wheel connected, profile filters: " + string.Join(", ", wheel.Select(f => $"{f.Name} (pos {f.Position})")));
         skipped = order.Where(r => wheel.All(f => f.Name != r.Name)).Select(r => r.Name).ToList();
         if (skipped.Count > 0)
         {
             var names = string.Join(", ", skipped);
-            Logger.Warning("SkyFlat: skipping filters that are not in the NINA filter wheel list: " + names);
+            Logger.Warning("MultiFilterSkyFlats: skipping filters that are not in the NINA filter wheel list: " + names);
             Notification.ShowWarning("Multi-Filter Sky Flats: skipping filters not in the NINA filter wheel list: " + names);
             order = order.Where(r => !skipped.Contains(r.Name)).ToList();
             if (order.Count == 0) throw new SequenceItemSkippedException("Multi-Filter Sky Flats: none of the filters are in the NINA filter wheel list, nothing to do");
@@ -278,7 +278,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     {
         double target = TargetPercent / 100, tol = TolerancePercent / 100;
         int blind = 0;
-        Logger.Debug($"SkyFlat: {r.Name}: starting, changing filter: {info != null}");
+        Logger.Debug($"MultiFilterSkyFlats: {r.Name}: starting, changing filter: {info != null}");
         ReportStatus(progress, $"{r.Name} (checking)"); // the previous filter is done; the change is part of getting this one ready
         if (info != null) await filterWheel.ChangeFilter(info, token, progress);
         while (true)
@@ -298,23 +298,23 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
             if (taken > 0)
             {
-                Logger.Info($"SkyFlat: {r.Name}: {taken} of {FlatsPerFilter} flats taken");
+                Logger.Info($"MultiFilterSkyFlats: {r.Name}: {taken} of {FlatsPerFilter} flats taken");
                 if (taken < FlatsPerFilter)
                 {
-                    Logger.Warning($"SkyFlat: {r.Name}: only {taken} of {FlatsPerFilter} flats, Sky Flat stopped early (see the NINA log)");
-                    Notification.ShowWarning($"Sky flats: {r.Name} got only {taken} of {FlatsPerFilter} flats");
+                    Logger.Warning($"MultiFilterSkyFlats: {r.Name}: only {taken} of {FlatsPerFilter} flats, Sky Flat stopped early (see the NINA log)");
+                    Notification.ShowWarning($"Multi-Filter Sky Flats: {r.Name} got only {taken} of {FlatsPerFilter} flats");
                 }
                 return new Result(State.Done, $"{taken} of {FlatsPerFilter} flats");
             }
             if (!(adu > 0))
             {
-                Logger.Warning($"SkyFlat: {r.Name}: Sky Flat took no flats and no mean was read, the reason is in the NINA log (attempt {blind + 1} of {MaxBlindAttempts})");
+                Logger.Warning($"MultiFilterSkyFlats: {r.Name}: Sky Flat took no flats and no mean was read, the reason is in the NINA log (attempt {blind + 1} of {MaxBlindAttempts})");
                 if (++blind >= MaxBlindAttempts) throw Fail($"{r.Name}: {blind} attempts in a row measured nothing (see the NINA log)");
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
                 continue;
             }
             blind = 0;
-            Logger.Info($"SkyFlat: {r.Name}: Sky Flat found no exposure, last mean {adu:0}");
+            Logger.Info($"MultiFilterSkyFlats: {r.Name}: Sky Flat found no exposure, last mean {adu:0}");
             if (await PassedAtFarEnd(r, info, target, tol, progress, token)) return PassedResult(r);
             ReportStatus(progress, $"{r.Name} (waiting)");
             await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
@@ -327,15 +327,15 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     Result PassedResult(FilterFlatRow r)
     {
-        Logger.Warning($"SkyFlat: {r.Name}: the sky has passed this filter (Sun {(sunSetting ? "setting" : "rising")}, too {(sunSetting ? "dim" : "bright")}), moving on");
-        Notification.ShowWarning($"Sky flats: {r.Name} passed by the sky, no flats");
+        Logger.Warning($"MultiFilterSkyFlats: {r.Name}: the sky has passed this filter (Sun {(sunSetting ? "setting" : "rising")}, too {(sunSetting ? "dim" : "bright")}), moving on");
+        Notification.ShowWarning($"Multi-Filter Sky Flats: {r.Name} passed by the sky, no flats");
         return new Result(State.Passed, "passed (no flats)");
     }
 
     /// <summary>One snapshot at the given exposure and where its mean sits against the target band.</summary>
     async Task<Level> Probe(FilterFlatRow r, FilterInfo info, double exposure, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        Logger.Debug($"SkyFlat: {r.Name}: test frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
+        Logger.Debug($"MultiFilterSkyFlats: {r.Name}: test frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
         ReportStatus(progress, $"{r.Name} (checking)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
         var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
@@ -343,8 +343,8 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         var mean = (await data.Statistics).Mean;
         int bits = data.Properties.BitDepth;
         var level = FlatSeek.Classify(mean, bits, target, tol);
-        Logger.Debug($"SkyFlat: {r.Name}: {bits}-bit, band {target * Math.Pow(2, bits) * (1 - tol):0}-{target * Math.Pow(2, bits) * (1 + tol):0} counts (target {target:0.00} of full scale, +-{tol:0.00} of target)");
-        Logger.Info($"SkyFlat: {r.Name}: test frame {exposure:0.###} s mean {mean:0} -> {level}");
+        Logger.Debug($"MultiFilterSkyFlats: {r.Name}: {bits}-bit, band {target * Math.Pow(2, bits) * (1 - tol):0}-{target * Math.Pow(2, bits) * (1 + tol):0} counts (target {target:0.00} of full scale, +-{tol:0.00} of target)");
+        Logger.Info($"MultiFilterSkyFlats: {r.Name}: test frame {exposure:0.###} s mean {mean:0} -> {level}");
         return level;
     }
     /// <summary>NINA's own Sky Flat with this row's settings; returns how many flats it took and, if none, the last mean it measured.</summary>
@@ -364,12 +364,12 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         shot.ExposureTime = Math.Clamp(r.MaxExposure / 2, Math.Max(r.MinExposure, FlatSeek.ShortestProbe), r.MaxExposure);
         shot.Gain = r.GainOrDefault; shot.Offset = r.OffsetOrDefault; shot.Binning = r.BinningMode;
         flat.AttachNewParent(Parent);
-        Logger.Info($"SkyFlat: {r.Name}: window open, taking {FlatsPerFilter} flats ({r.MinExposure:0.###}-{r.MaxExposure:0.###} s)");
+        Logger.Info($"MultiFilterSkyFlats: {r.Name}: window open, taking {FlatsPerFilter} flats ({r.MinExposure:0.###}-{r.MaxExposure:0.###} s)");
         try { await flat.Run(progress, token); }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested) { Logger.Warning($"SkyFlat: {r.Name}: Sky Flat was cancelled inside"); }
-        catch (Exception e) when (e is not OperationCanceledException) { Logger.Error($"SkyFlat: {r.Name}: Sky Flat failed", e); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { Logger.Warning($"MultiFilterSkyFlats: {r.Name}: Sky Flat was cancelled inside"); }
+        catch (Exception e) when (e is not OperationCanceledException) { Logger.Error($"MultiFilterSkyFlats: {r.Name}: Sky Flat failed", e); }
         int completed = flat.GetIterations().CompletedIterations;
-        Logger.Debug($"SkyFlat: {r.Name}: Sky Flat returned, {completed} of {FlatsPerFilter} flats, determined histogram ADU {flat.DeterminedHistogramADU:0}, first exposure {shot.ExposureTime:0.###} s");
+        Logger.Debug($"MultiFilterSkyFlats: {r.Name}: Sky Flat returned, {completed} of {FlatsPerFilter} flats, determined histogram ADU {flat.DeterminedHistogramADU:0}, first exposure {shot.ExposureTime:0.###} s");
         return (completed, flat.DeterminedHistogramADU);
     }
     public override object Clone() => new MultiFilterSkyFlats(this);

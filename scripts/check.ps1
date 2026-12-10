@@ -9,10 +9,10 @@ function Run($what, $dotnetArgs) {
     if ($p.ExitCode -ne 0) { throw "$what failed ($($p.ExitCode))" }
 }
 if ($Coverage) {
-    Run 'coverage' @('test', "$root\tests\SkyFlat.Core.Tests", '--nologo', '-v', 'q', '-p:CollectCoverage=true', '-p:Include=[SkyFlat.Core]*', '-p:Threshold=90', '-p:ThresholdType=line', "-p:CoverletOutput=$root\tests\SkyFlat.Core.Tests\coverage.json")
+    Run 'coverage' @('test', "$root\tests\NinaMultiFilterSkyFlats.Core.Tests", '--nologo', '-v', 'q', '-p:CollectCoverage=true', '-p:Include=[NinaMultiFilterSkyFlats.Core]*', '-p:Threshold=90', '-p:ThresholdType=line', "-p:CoverletOutput=$root\tests\NinaMultiFilterSkyFlats.Core.Tests\coverage.json")
     'coverage passed'
     return
 }
-Run 'build'  @('build', "$root\src\SkyFlat.Plugin", '-c', 'Release', '--nologo', '-v', 'q')
-Run 'tests'  @('test', "$root\tests\SkyFlat.Core.Tests", '--nologo', '-v', 'q')
+Run 'build'  @('build', "$root\src\NinaMultiFilterSkyFlats", '-c', 'Release', '--nologo', '-v', 'q')
+Run 'tests'  @('test', "$root\tests\NinaMultiFilterSkyFlats.Core.Tests", '--nologo', '-v', 'q')
 'check passed'

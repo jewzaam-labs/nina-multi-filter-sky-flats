@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 using NINA.Core.Model.Equipment;
 using NINA.Core.Utility;
 
-namespace SkyFlat.Plugin;
+namespace NinaMultiFilterSkyFlats;
 
 /// <summary>One filter in the Multi-Filter Sky Flats instruction, with everything it needs to run. Saved in the sequence.</summary>
 [JsonObject(MemberSerialization.OptIn)]

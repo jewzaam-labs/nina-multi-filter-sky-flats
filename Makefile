@@ -12,7 +12,7 @@ check: test-format test-reachability test-description version-check test-unit te
 	@echo check passed
 
 test-format: ## Fail if code is not formatted
-	dotnet format SkyFlat.sln --verify-no-changes
+	dotnet format NinaMultiFilterSkyFlats.sln --verify-no-changes
 
 test-reachability: ## Verify every document is reachable from README.md and CLAUDE.md
 	$(PYTHON) scripts/reachability.py --check
@@ -20,7 +20,7 @@ test-reachability: ## Verify every document is reachable from README.md and CLAU
 test-unit: ## Build the plugin and run the unit tests
 	$(PWSH) -File scripts/check.ps1
 
-test-coverage: ## Fail if SkyFlat.Core line coverage is below 90%
+test-coverage: ## Fail if NinaMultiFilterSkyFlats.Core line coverage is below 90%
 	$(PWSH) -File scripts/check.ps1 -Coverage
 
 sync-description: ## Write docs/description.md into the plugin's LongDescription (AssemblyInfo.cs)
@@ -36,12 +36,12 @@ test-manifest: ## Validate manifest.json against the vendored NINA manifest sche
 	npx --yes -p ajv-cli@5.0.0 -p ajv-formats@2.1.1 ajv validate -s scripts/manifest.schema.json -d manifest.json -c ajv-formats --strict=false
 
 restore: ## Restore packages (RESTORE_FLAGS=--locked-mode in CI)
-	dotnet restore SkyFlat.sln $(RESTORE_FLAGS)
+	dotnet restore NinaMultiFilterSkyFlats.sln $(RESTORE_FLAGS)
 
 build-release: restore ## Build the plugin in Release
-	dotnet build src/SkyFlat.Plugin -c Release --nologo -v q --no-restore
+	dotnet build src/NinaMultiFilterSkyFlats -c Release --nologo -v q --no-restore
 
-build-package: build-release ## Zip the ship list and LICENSE as SkyFlat.Plugin.<version>.zip
+build-package: build-release ## Zip the ship list and LICENSE as NinaMultiFilterSkyFlats.<version>.zip
 	$(PWSH) -File scripts/build-package.ps1
 
 build-manifest: build-package ## Write manifest.json for the zip (INSTALLER_URL or GITHUB_REPOSITORY sets the URL)
@@ -57,7 +57,7 @@ publish-manifest: ## Submit the released manifest to isbeorn/nina.plugin.manifes
 	$(PWSH) -File scripts/publish-manifest.ps1
 
 format: ## Apply formatting
-	dotnet format SkyFlat.sln
+	dotnet format NinaMultiFilterSkyFlats.sln
 
 clean: ## Remove build output
-	dotnet clean SkyFlat.sln
+	dotnet clean NinaMultiFilterSkyFlats.sln
