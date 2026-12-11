@@ -9,7 +9,5 @@ if (-not $Dest) { $Dest = $InstallDir }
 if (Get-Process NINA -ErrorAction SilentlyContinue) { throw 'Close NINA first' }
 $files = Resolve-Ship $SourceDir $Root
 New-Item -ItemType Directory -Force $Dest | Out-Null
-# The files were named SkyFlat.Plugin.dll and SkyFlat.Core.dll before 0.1.16; two copies of the plugin would clash.
-Remove-Item (Join-Path $Dest 'SkyFlat.Plugin.dll'), (Join-Path $Dest 'SkyFlat.Core.dll') -ErrorAction SilentlyContinue
 Copy-Item $files -Destination $Dest -Force
 "Installed $($files.Count) files to $Dest"
