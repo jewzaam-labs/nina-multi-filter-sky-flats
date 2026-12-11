@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.18.0
+
+- CI: the `automated-review` check (from the standards repo) requires the automated PR review at the head commit and no unresolved critical or important review thread.
+
 ## 0.1.17.0
 
 - The assemblies, namespaces, solution and zip are renamed from SkyFlat.* to NinaMultiFilterSkyFlats (the zip is NinaMultiFilterSkyFlats.<version>.zip). The plugin GUID is unchanged.
