@@ -2,23 +2,23 @@
 
 <!-- Created-by: Claude Code -->
 
-## 0.2.0
+## 0.2.0.0
 
 - Breaking, deliberate: the assemblies, namespaces, solution and zip are renamed from SkyFlat.* to NinaMultiFilterSkyFlats (the zip is NinaMultiFilterSkyFlats.<version>.zip). The plugin GUID is unchanged. Sequences saved with the instruction name the old assembly. Migrate them by replacing `SkyFlat.Plugin` with `NinaMultiFilterSkyFlats` everywhere in the saved sequence or template `.json` files (a text find and replace; the rows and settings are kept). A manual install must also delete `SkyFlat.Plugin.dll` and `SkyFlat.Core.dll` from the plugin folder first; `make install` does that.
 - Log lines start with `MultiFilterSkyFlats:` (not `SkyFlat:`, which reads like NINA's own instruction) and every notification starts with `Multi-Filter Sky Flats:`.
 - The repository moved to the jewzaam-labs organization; links follow it.
 - Removed the sample sequences, the scripts that generated them and the `.agent` notes.
 
-## 0.1.15
+## 0.1.15.0
 
 - Docs reworded as static documentation, with attribution to Claude Code (hidden in the guide, description and changelog, visible in the README, research and validation). Research and validation are marked as early-design artifacts.
 - A filter that is not in the wheel list warns and the run continues (as before); the guide now says so.
 
-## 0.1.14
+## 0.1.14.0
 
 - The repository is renamed to nina-multi-filter-sky-flats to match the plugin. Links in the plugin metadata, the manifest scripts and the docs use the new name.
 
-## 0.1.13
+## 0.1.13.0
 
 - A filter is skipped as passed only after a test frame at the far end of its exposure range agrees. Before, the last frame of NINA's failed search decided it, which could skip a filter the sky had not passed, and a filter already past its window cost a full search.
 - A filter that gets fewer flats than asked now says so (warning and notification).
@@ -27,7 +27,7 @@
 - Min exposure 0 is raised to 0.01 s for NINA's Sky Flat, so its search never asks the camera for microseconds.
 - Release: the GitHub release is created as a draft and published after its assets are checked, the checkout keeps no credentials, restores are locked, the manifest check tools are pinned, and the manifest is submitted under the folder layout the manifests repository asks for. The version check requires a higher version, not just a different one.
 - Workflow actions updated, still pinned by commit: checkout 7.0.1, setup-dotnet 6.1.0, setup-python 7.1.0.
-## 0.1.10
+## 0.1.10.0
 
 - Multi-Filter Sky Flats instruction (put it in an instruction set with "Loop for iterations" 1 and "Loop until Sun Altitude"): an ordered list of filters inside the instruction, each with its own exposure limits, binning, gain, offset and a Run switch. It takes them in list order and retries each filter until it has its flats or the sky has passed it. Pointing, tracking and Sun limits stay with NINA's own instructions and conditions. Nothing is stored outside the sequence. A new row starts from the filter's Flat Wizard values in the NINA profile.
 - Release pipeline: `make build-package` / `build-manifest` / `test-manifest` / `publish-manifest`, and a `release` workflow that tags and publishes the zip and `manifest.json` when the version is new.
