@@ -31,7 +31,7 @@ Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a faile
 - `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes`, the document reachability check, the version check, then `scripts/check.ps1` (build + tests with a 90% Core line-coverage gate). `make help` needs grep/sed from Git for Windows on PATH.
 
 ## Compatibility surfaces
-Changing these breaks users: the `MultiFilterSkyFlats` class name and its serialized properties and `FilterFlatRow` (saved sequences), the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.
+Changing these breaks users: the `MultiFilterSkyFlats` class name, the assembly and namespace name `NinaMultiFilterSkyFlats` (saved sequences store them in `$type`), its serialized properties and `FilterFlatRow`, the plugin GUID. Treat changes as breaking (minor bump while 0.x) and note them in the changelog.
 
 ## Limits
 It builds NINA's `SkyFlat` with the 8-argument constructor of 3.2.0.9001; NINA's development branch has a 9-argument one (adds `ISymbolBroker`), so a newer NINA may need a plugin update. One setting set per filter row (no per-attempt changes), no OSC/Bayer awareness, the readiness frame assumes the camera's histogram mean is meaningful (no star-field or cloud check), and a filter that never becomes ready holds up the filters behind it until the surrounding Sun altitude condition ends the loop.
