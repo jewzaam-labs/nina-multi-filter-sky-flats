@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.19.0
+
+- Test dependencies updated: Microsoft.NET.Test.Sdk 18.13.0 and xunit.runner.visualstudio 4.0.2.
+
 ## 0.1.18.0
 
 - CI: the `automated-review` check (from the standards repo) requires the automated PR review at the head commit and no unresolved critical or important review thread.
