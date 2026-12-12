@@ -2,7 +2,7 @@
 
 Created-by: Claude Code
 
-> Early-design artifact. The plugin was first meant to automate pointing and the timing of when to take exposures. It was simplified and no longer has either responsibility; NINA's own instructions and conditions handle them. This validation and the research are mostly from exploring options in that early design and testing. Sections 1 to 6 validate the sky model that earlier versions had (git tag `archive/sky-model`). Section 7 is the C9E morning test that led to the current design.
+> Early-design artifact. The plugin was first meant to automate pointing and the timing of when to take exposures. It was simplified and no longer has either responsibility; NINA's own instructions and conditions handle them. This validation and the research are mostly from exploring options in that early design and testing. Sections 1 to 6 validate the sky model that earlier versions had (git tag `archive/sky-model`). Section 7 is the C9E morning test that led to the current design. Sections 8 and 9 are the first runs of the plugin itself on a real sky (evening and morning).
 
 
 ## 1. Real twilight flats from the maintainer's NINA logs (2026-12-06)
@@ -121,3 +121,40 @@ Rig: C9E f/10, ASI2600MM, Baader L R, 3.5/4/4 nm H O S. Morning, Sun rising, one
 - Windows found (Sun altitude): L -4.70 to -3.33 (exposure 5.0 to 1.03 s; the L maximum was 5 s early on, so it opens earlier), R -4.05 to -1.54 (4.8 to 1.0 s), O -1.46 to +0.42 (3.7 to 10 s), H +0.26 to +5.4 (5.5 to 10 s), S -0.11 to +5.4 (5.5 to 10 s). B and G were not part of this run.
 - Against the earlier sky model (real exposure / model exposure, medians): L 0.81, R 0.71, O 1.02, S 0.86, H 0.93, within about 30 percent with no re-tuning; narrowband fell from about 1.0 near 0 degrees to about 0.8 at +5 degrees.
 - NINA's Sun altitude loop condition interrupted a running instruction in a separate test (a 600 s wait was cancelled when the Sun crossed the threshold, checked every 5 s).
+
+## 8. First real-sky run of the plugin, evening 2026-12-11 (NINA log, version 0.1.10.0)
+
+Rig: C9E f/10, ASI2600MM, Baader L R, 3.5/4/4 nm H O S; filter wheel and mount real. Version 0.1.10.0, the first release; later versions changed the passed-filter check and the status text and have not been run on a sky. Sun setting from +4.00 degrees at the start. Rows: S, H, O at 1-10 s, G, B, R, L at 1-5 s, 15 flats each, target 50 percent, tolerance 10 percent. The run was cut short at 16:41:54 when Windows restarted for an update, so G, B, R and L have no evening data yet.
+
+| Filter | Test frame (1 s) | Exposures NINA tried | Flats | Time |
+|---|---|---|---|---|
+| S | mean 6457, too dim | 5.5 s (ADU 32,821) | 15 of 15 | 1 m 46 s |
+| H | mean 5817, too dim | 5.5 s too dim (29,376), 6.14 s (32,540) | 15 of 15 | 2 m 04 s |
+| O | mean 19,918, too dim | 5.5 s saturated, 3.25 s (62,105), 2.13 s (41,305), 1.69 s (31,530) | 15 of 15 | 1 m 18 s |
+| G | mean 65,535, too bright | not reached | none | waiting |
+
+- The Sun direction was found as setting from the altitude trend (+4.00 now, +3.14 in 5 minutes).
+- With the Sun setting, the test frame uses the shortest allowed exposure (1 s). A frame that is too dim lets NINA's Sky Flat start; its first guess (half the maximum, 5.5 s) was within one or two steps of the answer for all three narrowband filters.
+- G read 65,535 at 1 s from 16:40:25 (Sun about +3 degrees) and was re-checked every 13 s (1 s exposure, download and the 10 s wait) until the restart. With a 1 s minimum exposure, a broadband filter cannot start until the sky is dark enough for a 1 s frame.
+- Setup before the flats, from the sequence in the same log: unpark at 15:12, tracking stopped, wait to Sun +6 (16:23), slew to Az 90 Alt 80 (30 s), camera cooled to -10 (5 m 14 s), filter change (10 s), wait to Sun +4 (16:34:45).
+- Warnings in the log were ASI camera control values the camera refused at connect (white balance, gamma, overclock and similar), a PHD2 message at connect, and slow device polls. None came from the plugin.
+
+## 9. First real-sky morning run of the plugin, 2026-12-12 (NINA log, version 0.1.10.0)
+
+Same rig and settings as section 8, morning order L, R, B, G at 1-5 s and O, H, S at 1-10 s, 15 flats each. Sun rising from -5.99 degrees at 06:47:02; the run finished at 07:25:39.
+
+| Filter | Waited (test frame, longest exposure) | Window opened | Flats |
+|---|---|---|---|
+| L | 06:47 to 06:53, 5 s mean 7,026 to 29,752 | 5 s, ADU 31,080 | 2 of 15 |
+| R | 06:54 to 07:00, 5 s mean 7,953 to 29,910 | 5 s | 2 of 15 |
+| B | none, first 5 s frame already 65,390 | 07:00:34 | 15 of 15 in 1 m 07 s |
+| G | none, first 5 s frame 49,517 | 07:01:57 | 15 of 15 in 1 m 15 s |
+| O | 07:03 to 07:11, 10 s mean 8,856 to 30,618 | 10 s | 2 of 15 |
+| H | 07:20 to 07:22, 10 s mean 27,273 to 30,000 | 10 s | 2 of 15 |
+| S | none, first 10 s frame 35,265 | 07:22:59 | 15 of 15 in 2 m 40 s |
+
+- The Sun direction was found as rising (-5.99 now, -5.07 in 5 minutes).
+- The wait works as designed: the test frame at the longest exposure rose steadily (about 6 to 7 percent per 17 s for L) until its mean entered the band, and the instruction started NINA's Sky Flat at that point.
+- L, R, O and H stopped after 2 flats each. NINA logged `Predicted exposure 5.27 is longer than 5 - Stopping` (R 5.28; O 10.30 and H 10.76 against 10). The window opens when the longest exposure first reaches the lower edge of the band (45 percent of full scale), but the exposure that reaches the 50 percent target is slightly longer than the maximum, so NINA stops after the first flats. Version 0.1.10.0 then moved on to the next filter with the partial set. The fix (not yet tested on a sky) hands over to NINA only when the test frame has reached the 50 percent target itself.
+- B, G and S were already bright at the longest exposure when their turn came, so NINA's search bisected down to an exposure inside the range and the sets finished in one pass.
+- Waiting for L and R cost about 13 minutes while the sky was still too dim for 5 s; B and G were past their first usable exposures by the time they were reached, which is a consequence of the L, R, B, G order.
