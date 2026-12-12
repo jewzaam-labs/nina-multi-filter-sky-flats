@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.21.0
+
+- CI: the automated-review workflow was invalid (GitHub has no workflow trigger for resolving a review thread) and never ran. The trigger is removed; the check runs on pushes, review submissions and ready-for-review, and is re-run by hand after a thread is resolved.
+
 ## 0.1.18.0
 
 - CI: the `automated-review` check (from the standards repo) requires the automated PR review at the head commit and no unresolved critical or important review thread.
