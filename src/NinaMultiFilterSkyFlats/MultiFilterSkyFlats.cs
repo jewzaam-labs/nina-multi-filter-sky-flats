@@ -284,15 +284,22 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         while (true)
         {
             token.ThrowIfCancellationRequested();
-            var frame = await Probe(r, info, FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure), target, tol, progress, token);
-            if (!FlatSeek.IsReady(sunSetting, frame))
+            double exposure = FlatSeek.ReadinessExposure(sunSetting, r.MinExposure, r.MaxExposure);
+            var (frame, mean, bits) = await Probe(r, info, exposure, target, tol, progress, token);
+            if (!FlatSeek.IsReady(sunSetting, mean, bits, target))
             {
                 ReportStatus(progress, $"{r.Name} (waiting)");
                 await Task.Delay(TimeSpan.FromSeconds(NotYetSeconds), token);
                 continue;
             }
-            // A frame on the "passed" side at the near end of the range does not prove the sky is past this filter; the far end does.
-            if (FlatSeek.IsPassed(sunSetting, frame) && await PassedAtFarEnd(r, info, target, tol, progress, token)) return PassedResult(r);
+            // A frame on the "passed" side at the near end of the range does not prove the sky is past this filter. Its mean usually says how far the sky is from
+            // the range; only a saturated or borderline frame needs a second frame at the other end of the range.
+            if (FlatSeek.IsPassed(sunSetting, frame))
+            {
+                var verdict = FlatSeek.PassedFromFrame(sunSetting, mean, bits, target, exposure, r.MinExposure, r.MaxExposure);
+                Logger.Debug($"MultiFilterSkyFlats: {r.Name}: frame on the passed side, verdict {verdict}");
+                if (verdict == FlatSeek.Verdict.Passed || (verdict == FlatSeek.Verdict.Unsure && await PassedAtFarEnd(r, info, target, tol, progress, token))) return PassedResult(r);
+            }
 
             ReportStatus(progress, $"{r.Name} (capturing)");
             var (taken, adu) = await TakeFlats(r, info, target, tol, progress, token);
@@ -323,7 +330,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     /// <summary>One frame at the other end of the exposure range from the readiness frame: the sky is past this filter only if even that is on the passed side.</summary>
     async Task<bool> PassedAtFarEnd(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
-        => FlatSeek.IsPassed(sunSetting, await Probe(r, info, FlatSeek.ReadinessExposure(!sunSetting, r.MinExposure, r.MaxExposure), target, tol, progress, token));
+        => FlatSeek.IsPassed(sunSetting, (await Probe(r, info, FlatSeek.ReadinessExposure(!sunSetting, r.MinExposure, r.MaxExposure), target, tol, progress, token)).Level);
 
     Result PassedResult(FilterFlatRow r)
     {
@@ -333,7 +340,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     }
 
     /// <summary>One snapshot at the given exposure and where its mean sits against the target band.</summary>
-    async Task<Level> Probe(FilterFlatRow r, FilterInfo info, double exposure, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
+    async Task<(Level Level, double Mean, int Bits)> Probe(FilterFlatRow r, FilterInfo info, double exposure, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
         Logger.Debug($"MultiFilterSkyFlats: {r.Name}: test frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
         ReportStatus(progress, $"{r.Name} (checking)");
@@ -345,7 +352,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         var level = FlatSeek.Classify(mean, bits, target, tol);
         Logger.Debug($"MultiFilterSkyFlats: {r.Name}: {bits}-bit, band {target * Math.Pow(2, bits) * (1 - tol):0}-{target * Math.Pow(2, bits) * (1 + tol):0} counts (target {target:0.00} of full scale, +-{tol:0.00} of target)");
         Logger.Info($"MultiFilterSkyFlats: {r.Name}: test frame {exposure:0.###} s mean {mean:0} -> {level}");
-        return level;
+        return (level, mean, bits);
     }
     /// <summary>NINA's own Sky Flat with this row's settings; returns how many flats it took and, if none, the last mean it measured.</summary>
     async Task<(int Taken, double LastMean)> TakeFlats(FilterFlatRow r, FilterInfo info, double target, double tol, IProgress<ApplicationStatus> progress, CancellationToken token)

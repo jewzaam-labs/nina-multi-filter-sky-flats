@@ -27,11 +27,46 @@ public static class FlatSeek
         return Level.InRange;
     }
 
-    /// <summary>From the readiness frame: false = wait (morning: even the longest exposure is too dim; evening: even the shortest is too bright), true = let NINA find the exposure.</summary>
-    public static bool IsReady(bool evening, Level frame) => evening ? frame != Level.TooBright : frame != Level.TooDim;
+    /// <summary>
+    /// From the readiness frame: false = wait, true = let NINA take the flats. The sky only moves one way, so the frame has to reach the histogram target itself,
+    /// not just its band: in the morning the mean must have risen to the target, in the evening fallen to it. At the lower edge of the band NINA would
+    /// need an exposure past the maximum for its target and stop after a flat or two.
+    /// </summary>
+    public static bool IsReady(bool evening, double meanAdu, int bitDepth, double targetFraction)
+    {
+        double target = targetFraction * Math.Pow(2, bitDepth);
+        return evening ? meanAdu <= target : meanAdu >= target;
+    }
 
     /// <summary>After NINA's Sky Flat failed with the last measured level: true when the window is over (morning too bright, evening too dim), false when it is worth retrying.</summary>
     public static bool IsPassed(bool evening, Level last) => last == (evening ? Level.TooDim : Level.TooBright);
+    /// <summary>What the readiness frame alone says about a filter whose frame is on the passed side.</summary>
+    public enum Verdict { Passed, Usable, Unsure }
+
+    /// <summary>A frame within this fraction of the range limit is too close to call from one frame (bias, non-linearity).</summary>
+    const double Margin = 0.25;
+
+    /// <summary>
+    /// For a readiness frame on the passed side (morning: too bright at the longest exposure; evening: too dim at the shortest), estimate from its mean the exposure
+    /// that would reach the target and compare it with the range. Passed: needed exposure clearly outside the range. Usable: clearly inside. Unsure: close to the
+    /// limit, or the frame is saturated so the mean says nothing about how bright the sky is; take a frame at the other end of the range to decide.
+    /// </summary>
+    public static Verdict PassedFromFrame(bool evening, double meanAdu, int bitDepth, double targetFraction, double exposure, double minExposure, double maxExposure)
+    {
+        double full = Math.Pow(2, bitDepth), target = targetFraction * full;
+        if (!evening && meanAdu >= 0.98 * full) return Verdict.Unsure;
+        if (meanAdu <= 0) return evening ? Verdict.Passed : Verdict.Unsure;
+        double needed = exposure * target / meanAdu;
+        if (evening)
+        {
+            if (needed > maxExposure * (1 + Margin)) return Verdict.Passed;
+            return needed < maxExposure * (1 - Margin) ? Verdict.Usable : Verdict.Unsure;
+        }
+        double min = Math.Max(minExposure, ShortestProbe);
+        if (needed < min * (1 - Margin)) return Verdict.Passed;
+        return needed > min * (1 + Margin) ? Verdict.Usable : Verdict.Unsure;
+    }
+
     /// <summary>The Sun is setting (evening flats) when it is lower a few minutes from now than it is now.</summary>
     public static bool IsSunSetting(double altitudeNow, double altitudeLater) => altitudeLater < altitudeNow;
 }

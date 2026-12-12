@@ -36,16 +36,33 @@ public class FlatSeekTests
         Assert.Equal(Level.InRange, FlatSeek.Classify(2048, 12, 0.5, 0.1));
 
     [Theory]
-    // morning: not yet while even the longest exposure is too dim
-    [InlineData(false, Level.TooDim, false)]
-    [InlineData(false, Level.InRange, true)]
-    [InlineData(false, Level.TooBright, true)]
-    // evening: not yet while even the shortest exposure is too bright
-    [InlineData(true, Level.TooBright, false)]
-    [InlineData(true, Level.InRange, true)]
-    [InlineData(true, Level.TooDim, true)]
-    public void ReadinessFollowsTheDirectionOfTheSun(bool evening, Level frame, bool ready) =>
-        Assert.Equal(ready, FlatSeek.IsReady(evening, frame));
+    // morning, 5 s frame, range 1-5 s, target 50%: an unsaturated bright frame still needs about 2.7-3.3 s, so the filter is usable
+    [InlineData(false, 49517, 5.0, 1.0, 5.0, FlatSeek.Verdict.Usable)]
+    [InlineData(false, 60000, 5.0, 1.0, 5.0, FlatSeek.Verdict.Usable)]
+    // a saturated frame says nothing about how bright the sky is
+    [InlineData(false, 65390, 5.0, 1.0, 5.0, FlatSeek.Verdict.Unsure)]
+    // evening, 1 s frame, range 1-10 s: needed exposure 32768 / mean seconds
+    [InlineData(true, 6457, 1.0, 1.0, 10.0, FlatSeek.Verdict.Usable)]
+    [InlineData(true, 3000, 1.0, 1.0, 10.0, FlatSeek.Verdict.Unsure)]
+    [InlineData(true, 2000, 1.0, 1.0, 10.0, FlatSeek.Verdict.Passed)]
+    [InlineData(true, 0, 1.0, 1.0, 10.0, FlatSeek.Verdict.Passed)]
+    public void PassedSideFrameIsJudgedFromItsMean(bool evening, double mean, double exposure, double min, double max, FlatSeek.Verdict expected) =>
+        Assert.Equal(expected, FlatSeek.PassedFromFrame(evening, mean, 16, 0.5, exposure, min, max));
+
+    [Theory]
+    // morning (target 50% of 16 bit = 32768): wait until the longest exposure has reached the target, the lower band edge (29491) is not enough
+    [InlineData(false, 7026, false)]
+    [InlineData(false, 29752, false)]
+    [InlineData(false, 32767, false)]
+    [InlineData(false, 32768, true)]
+    [InlineData(false, 65390, true)]
+    // evening: wait until the shortest exposure has fallen to the target
+    [InlineData(true, 65535, false)]
+    [InlineData(true, 36000, false)]
+    [InlineData(true, 32768, true)]
+    [InlineData(true, 6457, true)]
+    public void ReadinessNeedsTheTargetInTheDirectionOfTheSun(bool evening, double mean, bool ready) =>
+        Assert.Equal(ready, FlatSeek.IsReady(evening, mean, 16, 0.5));
 
     [Theory]
     // morning: too bright = the window is over; too dim = keep trying
