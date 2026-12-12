@@ -2,6 +2,11 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.21.0
+
+- The test frame now has to reach the histogram target before NINA's Sky Flat is started: in the morning the mean must have risen to the target, in the evening fallen to it. Before, the window opened at the lower edge of the band (45 percent), where NINA needs an exposure past the maximum for its 50 percent target and stops after 2 flats. That happened for L, R, O and H in the first morning run (0.1.10.0, 2 of 15 flats each).
+- A readiness frame on the passed side is judged from its own mean: the exposure that would reach the target is estimated and compared with the min-max range, and the second frame at the other end of the range is taken only when the first is saturated or close to the limit.
+
 ## 0.1.20.0
 
 - CI: the automated-review check runs only when a review is submitted or dismissed. Before, it also ran on every push and failed at once because the review did not exist yet; that failed run stayed in the checks list after a later run passed. With no run until the review arrives, the required check shows as pending and one run decides.
