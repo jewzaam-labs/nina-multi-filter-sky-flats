@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.20.0
+
+- CI: the automated-review check runs only when a review is submitted or dismissed. Before, it also ran on every push and failed at once because the review did not exist yet; that failed run stayed in the checks list after a later run passed. With no run until the review arrives, the required check shows as pending and one run decides.
+
 ## 0.1.19.0
 
 - CI: the automated-review workflow was invalid (GitHub has no workflow trigger for resolving a review thread) and never ran. The trigger is removed; the check runs on pushes, review submissions and ready-for-review, and is re-run by hand after a thread is resolved.
