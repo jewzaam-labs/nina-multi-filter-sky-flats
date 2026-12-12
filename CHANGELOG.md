@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.19.0
+
+- Docs: the first real-sky run (evening 2026-12-11, 0.1.10.0) is recorded in docs/validation.md section 8, and CLAUDE.md lists what is now verified.
+
 ## 0.1.18.0
 
 - CI: the `automated-review` check (from the standards repo) requires the automated PR review at the head commit and no unresolved critical or important review thread.

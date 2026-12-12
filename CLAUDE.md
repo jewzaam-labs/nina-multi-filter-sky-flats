@@ -18,7 +18,7 @@ UI: the instruction's list (rows, Run switch, binning as 1x1, "(camera)" placeho
 
 Run, with NINA's Simulator Camera (Random mode, fixed mean) and the Manual Filter Wheel: a run with the mean at the target took the readiness frame (InRange), NINA's Sky Flat found an exposure and saved 15 of 15 FITS flats, and a row for a filter that is not in the wheel list was skipped with a warning while the others ran. A run where the Sun was setting and the mean was too bright stayed in the not-ready loop (a readiness frame every 10 s) until NINA's Sun altitude loop condition interrupted it, and the instruction ended with its summary. A container with the instruction and no iteration limit repeated the instruction over and over; "Loop for iterations" set to 1 stops that, so the sample sequence has both conditions.
 
-NOT run: a real sky (the simulator's brightness does not follow the exposure, so the exposure search, the "passed" path and a sky changing during a run are untested), real filter changes (the manual wheel only asks for a confirmation).
+Real sky (version 0.1.10.0, evening 2026-12-11, docs/validation.md section 8): the Sun direction, the test frame, NINA's Sky Flat search and 15 flats each for S, H and O on real filters, and the wait for G. NOT run on a real sky: broadband filters, the "passed" path, the morning side, and any version after 0.1.10.0 (the far-end passed check, the status text and the start check changed since).
 Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a failed NINA Sky Flat search costs about 20 frames (about 3.8 min at 10 s), which is why the readiness frame exists; see [docs/validation.md](docs/validation.md).
 
 ## Deviations from the standards (deliberate)
