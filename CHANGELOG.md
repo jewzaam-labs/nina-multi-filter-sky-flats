@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.20.0
+
+- Test packages updated: Microsoft.NET.Test.Sdk 17.14.1 to 18.13.0 and xunit.runner.visualstudio 3.1.4 to 4.0.2 (replaces the two dependabot PRs, which pointed at the old test folder name).
+
 ## 0.1.18.0
 
 - CI: the `automated-review` check (from the standards repo) requires the automated PR review at the head commit and no unresolved critical or important review thread.
