@@ -21,6 +21,15 @@ Run, with NINA's Simulator Camera (Random mode, fixed mean) and the Manual Filte
 Real sky (version 0.1.10.0, docs/validation.md sections 8 and 9): the Sun direction (setting and rising), the test frame and the wait for the window, NINA's Sky Flat search, real filter changes, and full sets for S, H, O (evening) and B, G, S (morning). L, R, O and H stopped after 2 of 15 flats in the morning, when NINA's Sky Flat predicted an exposure above the maximum at the window edge. NOT run on a real sky: the "passed" path and any version after 0.1.10.0 (the target-based hand-over, the far-end passed check, the status text and the start check changed since).
 Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a failed NINA Sky Flat search costs about 20 frames (about 3.8 min at 10 s), which is why the readiness frame exists; see [docs/validation.md](docs/validation.md).
 
+## Testing in NINA with the simulator
+- Close NINA, run `make install` (copies the two DLLs to `%LOCALAPPDATA%\NINA\Plugins\3.0.0\Multi-Filter Sky Flats`), and never edit the user's profile: copy `%LOCALAPPDATA%\NINA\Profiles\<guid>.profile` (one XML line) to a new guid, set `<Name>`, add the filters to `<FilterWheelFilters>` (copy an `a:FilterInfo` block) and set Latitude and Longitude in `<AstrometrySettings>`. Start with `NINA.exe -p <guid> -s <sequence.json>`.
+- The Sun direction comes from the profile location and the real clock (about 19:00 UTC: Longitude 0 gives setting, far west such as -120 gives rising); the log line `MultiFilterSkyFlats: Sun altitude ...` shows it. Debug lines need NINA's log level set to Debug.
+- Simulator camera (Equipment > Camera > Setup, image mode Random): the Mean is a fixed brightness that does not follow the exposure; values above 65535 wrap, so lower StdDev to get saturated or very dim frames. The 50% target is 32768 and the band 29491-36045 at 16 bit. NINA's early stop in Sky Flat cannot be reproduced there. The Manual filter wheel may show a modal change-filter dialog.
+- A sequence uses the instruction inside an instruction set with "Loop for iterations" 1 and a "Loop until Sun Altitude" condition, plus "Wait if Sun Altitude" before it (the wait holds while its comparison is true). A saved sequence stores the assembly name in `$type`; after the rename, replace `SkyFlat.Plugin` with `NinaMultiFilterSkyFlats` in old files.
+
+## PR checks
+- `automated-review` runs only when a review is posted (`pull_request_review`). Until then it does not exist and the required check is pending; the run the review starts decides once. A failed run (a review by someone else arriving first) stays in the list until `gh run rerun`. Resolving a thread starts nothing; re-run by hand.
+- The version check (`scripts/version-check.ps1`) requires a bump only when a released file changes; see the README release section. One bump per PR, main's version plus one.
 ## Deviations from the standards (deliberate)
 - Plugin project has `Nullable` disabled (WPF/MEF/Newtonsoft code); Core and tests have it enabled.
 - Tests target net10.0, not net8.0: this machine only has the .NET 10 runtime. Core stays net8.0.
