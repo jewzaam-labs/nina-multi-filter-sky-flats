@@ -158,3 +158,35 @@ Same rig and settings as section 8, morning order L, R, B, G at 1-5 s and O, H, 
 - L, R, O and H stopped after 2 flats each. NINA logged `Predicted exposure 5.27 is longer than 5 - Stopping` (R 5.28; O 10.30 and H 10.76 against 10). The window opens when the longest exposure first reaches the lower edge of the band (45 percent of full scale), but the exposure that reaches the 50 percent target is slightly longer than the maximum, so NINA stops after the first flats. Version 0.1.10.0 then moved on to the next filter with the partial set. The fix (not yet tested on a sky) hands over to NINA only when the test frame has reached the 50 percent target itself.
 - B, G and S were already bright at the longest exposure when their turn came, so NINA's search bisected down to an exposure inside the range and the sets finished in one pass.
 - Waiting for L and R cost about 13 minutes while the sky was still too dim for 5 s; B and G were past their first usable exposures by the time they were reached, which is a consequence of the L, R, B, G order.
+## 10. Evening 2026-12-16 and morning 2026-12-17 (NINA log, version 0.1.21.0)
+
+Same rig as section 8. Version 0.1.21.0 includes the fix for section 9 (hand over to NINA's Sky Flat only when the test frame has reached the 50 percent target) and the passed-side check. Both runs finished with 15 of 15 flats for all seven filters. The flats were taken by NINA's own Sky Flat instruction.
+
+Evening, Sun setting from +4.00 degrees at 16:36:01, order S, H, O, R, G, B, L; rows S, H, O at 1-10 s, R, G, B, L at 1-5 s; finished 17:18:42.
+
+| Filter | Test frame | Window opened | NINA first exposure, determined ADU | Flats |
+|---|---|---|---|---|
+| S | 1 s mean 6,478, too dim | 16:36:04 | 5.461 s, 32,999 | 15 of 15 |
+| H | 1 s mean 5,919, too dim | 16:37:54 | 6.009 s, 29,989 | 15 of 15 |
+| O | 1 s mean 20,485, too dim | 16:39:52 | 1.651 s, 32,478 | 15 of 15 |
+| R | 1 s mean 65,535, too bright; re-checked every 13 s for 26 min | 17:08:00 | 1.048 s, 34,681 | 15 of 15 |
+| G | 1 s mean 38,974 at 17:09, too bright | 17:10:20 | 1.046 s, 34,703 | 15 of 15 |
+| B | 1 s mean 50,591 at 17:11, too bright | 17:14:08 | 1.042 s, 34,736 | 15 of 15 |
+| L | 1 s mean 51,296 at 17:15, too bright | 17:17:49 | 1.076 s, 34,181 | 15 of 15 |
+
+Morning, Sun rising from -5.99 degrees at 06:50:17, order L, B, G, R, O, H, S; rows L, B, G, R at 1-5 s, O, H, S at 1-10 s; finished 07:32:53.
+
+| Filter | Test frame at window | Window opened | NINA first exposure, determined ADU | Flats |
+|---|---|---|---|---|
+| L | 5 s mean 34,228, in range | 06:57:30 | 4.589 s, 33,576 | 15 of 15 |
+| B | 5 s mean 34,499, in range | 07:00:16 | 4.537 s, 33,743 | 15 of 15 |
+| G | 5 s mean 33,538, in range | 07:03:26 | 4.715 s, 33,479 | 15 of 15 |
+| R | 5 s mean 40,649, too bright (passed side) | 07:05:19 | 3.832 s, 33,882 | 15 of 15 |
+| O | 10 s mean 33,440, in range | 07:15:57 | 9.396 s, 33,406 | 15 of 15 |
+| H | 10 s mean 32,959, in range | 07:27:20 | 9.836 s, 32,769 | 15 of 15 |
+| S | 10 s mean 42,213, too bright (passed side) | 07:30:31 | 7.684 s, 32,867 | 15 of 15 |
+
+- No `Predicted exposure ... Stopping` line appeared. The morning L, R, O and H sets that stopped at 2 of 15 in section 9 completed.
+- In the evening, S, H and O started from a too-dim 1 s frame and NINA's first guess (5.5 s at the 10 s maximum) found the exposure. Broadband filters waited until the 1 s frame fell below the band, as in section 8.
+- Morning waits: L 7 minutes, then B, G and R in turn with 1 to 3 minutes between windows; O waited about 9 minutes after R, H about 9 minutes after O.
+- The only error in the log was the flat panel reporting disconnected before the run (16:24); it is unrelated to the plugin.
