@@ -158,6 +158,7 @@ Same rig and settings as section 8, morning order L, R, B, G at 1-5 s and O, H, 
 - L, R, O and H stopped after 2 flats each. NINA logged `Predicted exposure 5.27 is longer than 5 - Stopping` (R 5.28; O 10.30 and H 10.76 against 10). The window opens when the longest exposure first reaches the lower edge of the band (45 percent of full scale), but the exposure that reaches the 50 percent target is slightly longer than the maximum, so NINA stops after the first flats. Version 0.1.10.0 then moved on to the next filter with the partial set. The fix (not yet tested on a sky) hands over to NINA only when the test frame has reached the 50 percent target itself.
 - B, G and S were already bright at the longest exposure when their turn came, so NINA's search bisected down to an exposure inside the range and the sets finished in one pass.
 - Waiting for L and R cost about 13 minutes while the sky was still too dim for 5 s; B and G were past their first usable exposures by the time they were reached, which is a consequence of the L, R, B, G order.
+
 ## 10. Evening 2026-12-16 and morning 2026-12-17 (NINA log, version 0.1.21.0)
 
 Same rig as section 8. Version 0.1.21.0 includes the fix for section 9 (hand over to NINA's Sky Flat only when the test frame has reached the 50 percent target) and the passed-side check. Both runs finished with 15 of 15 flats for all seven filters. The flats were taken by NINA's own Sky Flat instruction.
