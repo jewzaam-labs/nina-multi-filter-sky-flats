@@ -32,4 +32,4 @@ Add filter lists the filters in the NINA profile that are not in the list yet. A
 
 Order the list by the exposure each filter needs. For evening flats, before imaging, put the longest exposure first and the shortest last. For morning flats, reverse that. The Exposure Calculator plugin can help rank the filters.
 
-Measurements from one rig on one morning: [validation.md](validation.md).
+Measurements from one rig on one morning: [validation.md](background/validation.md).

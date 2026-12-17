@@ -2,6 +2,10 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.22.0
+
+- The user guide links the validation notes at their new location, `docs/background/`. No behavior change.
+
 ## 0.1.21.0
 
 - The test frame now has to reach the histogram target before NINA's Sky Flat is started: in the morning the mean must have risen to the target, in the evening fallen to it. Before, the window opened at the lower edge of the band (45 percent), where NINA needs an exposure past the maximum for its 50 percent target and stops after 2 flats. That happened for L, R, O and H in the first morning run (0.1.10.0, 2 of 15 flats each).

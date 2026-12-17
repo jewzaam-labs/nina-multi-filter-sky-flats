@@ -10,8 +10,8 @@ Created-by: Claude Code
 
 - [User guide](docs/user-guide.md): settings and behavior.
 - [Description](docs/description.md): the text NINA shows for the plugin; copied into the build by `make sync-description`.
-- [Research](docs/research.md): early-design background on twilight sky brightness, with sources.
-- [Validation data](docs/validation.md): early-design measurements from real morning flats.
+- [Research](docs/background/research.md): early-design background on twilight sky brightness, with sources.
+- [Validation data](docs/background/validation.md): early-design measurements from real morning flats.
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md): layout, and what has and has not been tested.
 
