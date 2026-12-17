@@ -53,7 +53,7 @@ install: build-release ## Copy the plugin to NINA's plugin folder (NINA must be 
 uninstall: ## Remove the plugin from NINA's plugin folder
 	$(PWSH) -File scripts/uninstall.ps1
 
-publish-manifest: ## Submit the released manifest to isbeorn/nina.plugin.manifests as a PR (needs your gh auth)
+publish-manifest: ## Push the released manifest to your fork and print the PR title, body and link (needs your gh auth)
 	$(PWSH) -File scripts/publish-manifest.ps1
 
 format: ## Apply formatting
