@@ -2,6 +2,12 @@
 
 <!-- Created-by: Claude Code -->
 
+## 0.1.23.0
+
+- A test frame that comes back empty now fails the instruction with "the test frame was not captured" instead of a null reference error. A cancelled run still cancels quietly.
+- The plugin author is now "Naveen Malik (jewzaam)" (assembly company and manifest Author).
+- Flats per filter, target percent, tolerance percent and dither raise property change notifications, so edits show at once in the Mini Sequencer view.
+
 ## 0.1.22.0
 
 - The user guide links the validation notes at their new location, `docs/background/`. No behavior change.

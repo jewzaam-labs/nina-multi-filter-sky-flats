@@ -52,6 +52,10 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     readonly IFilterWheelMediator filterWheel;
     readonly ITwilightCalculator twilight;
     ObservableCollection<FilterFlatRow> filters = new();
+    int flatsPerFilter = 15;
+    double targetPercent = 50;
+    double tolerancePercent = 10;
+    bool dither;
     /// <summary>Set at the start of a run from the Sun's altitude trend: which side of the sky "not ready yet" and "passed" are on.</summary>
     bool sunSetting;
 
@@ -76,10 +80,10 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         Filters = new ObservableCollection<FilterFlatRow>(c.Filters.Select(r => r.Copy()));
     }
 
-    [JsonProperty] public int FlatsPerFilter { get; set; } = 15;
-    [JsonProperty] public double TargetPercent { get; set; } = 50;
-    [JsonProperty] public double TolerancePercent { get; set; } = 10;
-    [JsonProperty] public bool Dither { get; set; }
+    [JsonProperty] public int FlatsPerFilter { get => flatsPerFilter; set { flatsPerFilter = value; RaisePropertyChanged(); } }
+    [JsonProperty] public double TargetPercent { get => targetPercent; set { targetPercent = value; RaisePropertyChanged(); } }
+    [JsonProperty] public double TolerancePercent { get => tolerancePercent; set { tolerancePercent = value; RaisePropertyChanged(); } }
+    [JsonProperty] public bool Dither { get => dither; set { dither = value; RaisePropertyChanged(); } }
 
     /// <summary>The filters, in morning order.</summary>
     [JsonProperty]
@@ -345,7 +349,10 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         Logger.Debug($"MultiFilterSkyFlats: {r.Name}: test frame {exposure:0.###} s, bin {r.Binning}, gain {r.GainOrDefault}, offset {r.OffsetOrDefault}");
         ReportStatus(progress, $"{r.Name} (checking)");
         var seq = new CaptureSequence(exposure, CaptureSequence.ImageTypes.SNAPSHOT, info, r.BinningMode, 1) { Gain = r.GainOrDefault, Offset = r.OffsetOrDefault };
-        var data = await (await imaging.CaptureImage(seq, token, progress)).ToImageData(progress, token);
+        var image = await imaging.CaptureImage(seq, token, progress);
+        token.ThrowIfCancellationRequested();
+        if (image == null) throw Fail($"{r.Name}: the test frame was not captured");
+        var data = await image.ToImageData(progress, token);
         await imaging.PrepareImage(data, new PrepareImageParameters(true, false), token);
         var mean = (await data.Statistics).Mean;
         int bits = data.Properties.BitDepth;
