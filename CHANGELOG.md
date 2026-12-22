@@ -4,7 +4,7 @@
 
 ## 0.1.24.0
 
-- Each filter row has an optional Target % column. Empty uses the instruction's histogram target. The row's target is used for the test frame band, the hand-over check and NINA's Sky Flat. Saved sequences without the property load as empty. A row value outside 5 to 95 fails validation with the filter name. The log shows the target used per filter.
+- Each filter row has an optional Target % column. Empty uses the instruction's histogram target and shows it in grey. The row's target is used for the test frame band, the hand-over check and NINA's Sky Flat. Saved sequences without the property load as empty. A row value outside 5 to 95 fails validation with the filter name. The log shows the target used per filter.
 
 ## 0.1.23.0
 
