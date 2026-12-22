@@ -24,6 +24,7 @@ Put the instruction in an instruction set with "Loop for iterations" set to 1, o
 | Run | Off skips the row and keeps its settings. |
 | Min s, Max s | Exposure range for this filter. |
 | Bin | 1x1 to 4x4. |
+| Target % | Histogram target for this filter, 5 to 95. Empty uses the instruction's Histogram target %. |
 | Gain, Offset | Empty uses the camera setting. |
 
 Add filter lists the filters in the NINA profile that are not in the list yet. A new row starts from that filter's Flat Wizard settings and is independent afterwards. A filter that is not in the filter wheel list raises a warning and is skipped; the run continues with the others. Without a filter wheel, add "(current filter)" while the list is empty. It takes flats with whatever filter is in place and cannot be combined with named filters.

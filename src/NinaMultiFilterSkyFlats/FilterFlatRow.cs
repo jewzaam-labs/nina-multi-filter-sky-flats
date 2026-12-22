@@ -19,6 +19,7 @@ public class FilterFlatRow : BaseINPC
     int binning = 1;
     int? gain;
     int? offset;
+    double? targetPercent;
 
     /// <summary>Off = skipped, with its settings kept.</summary>
     [JsonProperty] public bool Enabled { get => enabled; set { enabled = value; RaisePropertyChanged(); } }
@@ -31,11 +32,13 @@ public class FilterFlatRow : BaseINPC
     /// <summary>Blank = camera default.</summary>
     [JsonProperty] public int? Gain { get => gain; set { gain = value; RaisePropertyChanged(); } }
     [JsonProperty] public int? Offset { get => offset; set { offset = value; RaisePropertyChanged(); } }
+    /// <summary>Histogram target for this filter, 5 to 95. Blank = the instruction's target.</summary>
+    [JsonProperty] public double? TargetPercent { get => targetPercent; set { targetPercent = value; RaisePropertyChanged(); } }
 
     public BinningMode BinningMode => new((short)Binning, (short)Binning);
     /// <summary>NINA's value for "camera default" is -1.</summary>
     public int GainOrDefault => Gain ?? -1;
     public int OffsetOrDefault => Offset ?? -1;
 
-    public FilterFlatRow Copy() => new() { Enabled = Enabled, Name = Name, MinExposure = MinExposure, MaxExposure = MaxExposure, Binning = Binning, Gain = Gain, Offset = Offset };
+    public FilterFlatRow Copy() => new() { Enabled = Enabled, Name = Name, MinExposure = MinExposure, MaxExposure = MaxExposure, Binning = Binning, Gain = Gain, Offset = Offset, TargetPercent = TargetPercent };
 }

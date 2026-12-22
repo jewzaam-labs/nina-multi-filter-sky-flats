@@ -31,6 +31,8 @@
                                     <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MinExposure}" AutomationProperties.Name="Min exposure" />
                                     <TextBlock Text="Max s" VerticalAlignment="Center" Margin="0,0,4,0" />
                                     <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MaxExposure}" AutomationProperties.Name="Max exposure" />
+                                    <TextBlock Text="Target %" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Histogram target for this filter. Blank = the instruction's target." />
+                                    <TextBox Width="46" Margin="0,0,8,0" Text="{Binding TargetPercent, TargetNullValue=''}" ToolTip="Blank = the instruction's target." AutomationProperties.Name="Target percent" />
                                     <TextBlock Text="Bin" VerticalAlignment="Center" Margin="0,0,4,0" />
                                     <ComboBox Width="60" Margin="0,0,8,0" AutomationProperties.Name="Binning" ItemStringFormat="{}{0}x{0}"
                                               ItemsSource="{Binding DataContext.BinningChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Binning}" />
