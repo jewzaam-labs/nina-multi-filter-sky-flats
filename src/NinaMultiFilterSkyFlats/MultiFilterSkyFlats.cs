@@ -172,7 +172,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
 
     public override async Task Execute(IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        Logger.Debug($"MultiFilterSkyFlats: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")}")));
+        Logger.Debug($"MultiFilterSkyFlats: starting, flats {FlatsPerFilter}, target {TargetPercent}%, tolerance {TolerancePercent}%, dither {Dither}, rows: " + string.Join(" | ", filters.Select(r => $"{r.Name} on={r.Enabled} {r.MinExposure}-{r.MaxExposure} s bin {r.Binning} gain {(r.Gain?.ToString() ?? "camera")} offset {(r.Offset?.ToString() ?? "camera")} target {r.TargetPercent ?? TargetPercent}%")));
         var problems = SettingsIssues();
         if (problems.Count > 0) throw Fail(string.Join("; ", problems));
         var site = profile.ActiveProfile.AstrometrySettings;
@@ -184,7 +184,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
         }
         sunSetting = IsSunSetting();
         var (order, infos, skipped) = ResolveFilters();
-        Logger.Info($"MultiFilterSkyFlats: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% +- {TolerancePercent:0}%");
+        Logger.Info($"MultiFilterSkyFlats: multi-filter run, Sun {(sunSetting ? "setting" : "rising")}, order: {string.Join(", ", order.Select(r => r.Name))}, {FlatsPerFilter} flats each, target {TargetPercent:0}% (per filter: {string.Join(", ", order.Select(r => $"{r.Name} {r.TargetPercent ?? TargetPercent:0.##}%"))}) +- {TolerancePercent:0}%");
         var results = order.ToDictionary(r => r.Name, _ => new Result(State.NotReached, "not reached"));
         foreach (var s in skipped) results[s] = new Result(State.Skipped, "skipped (not in the NINA filter wheel list)");
         try
@@ -233,6 +233,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
             if (r.MinExposure < 0) i.Add($"{r.Name}: min exposure cannot be negative");
             if (r.MaxExposure <= r.MinExposure) i.Add($"{r.Name}: max exposure ({r.MaxExposure} s) must be greater than min ({r.MinExposure} s)");
             else if (r.MaxExposure < FlatSeek.ShortestProbe) i.Add($"{r.Name}: max exposure must be at least {FlatSeek.ShortestProbe} s");
+            if (r.TargetPercent != null && !(r.TargetPercent >= 5 && r.TargetPercent <= 95)) i.Add($"{r.Name}: histogram target must be 5 to 95 %");
             if (r.Binning < 1 || r.Binning > 4) i.Add($"{r.Name}: binning must be 1x1 to 4x4");
             if (r.Gain < -1 || r.Offset < -1) i.Add($"{r.Name}: gain and offset cannot be below -1 (leave empty for the camera setting)");
         }
@@ -280,7 +281,7 @@ public class MultiFilterSkyFlats : SequenceItem, IValidatable
     /// <summary>Retries one filter until it has its flats or the sky has passed it; the surrounding Sun altitude condition ends it from outside.</summary>
     async Task<Result> SeekFilter(FilterFlatRow r, FilterInfo info, IProgress<ApplicationStatus> progress, CancellationToken token)
     {
-        double target = TargetPercent / 100, tol = TolerancePercent / 100;
+        double target = (r.TargetPercent ?? TargetPercent) / 100, tol = TolerancePercent / 100;
         int blind = 0;
         Logger.Debug($"MultiFilterSkyFlats: {r.Name}: starting, changing filter: {info != null}");
         ReportStatus(progress, $"{r.Name} (checking)"); // the previous filter is done; the change is part of getting this one ready
