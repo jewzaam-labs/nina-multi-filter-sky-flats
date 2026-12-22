@@ -32,7 +32,21 @@
                                     <TextBlock Text="Max s" VerticalAlignment="Center" Margin="0,0,4,0" />
                                     <TextBox Width="46" Margin="0,0,8,0" Text="{Binding MaxExposure}" AutomationProperties.Name="Max exposure" />
                                     <TextBlock Text="Target %" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Histogram target for this filter. Blank = the instruction's target." />
-                                    <TextBox Width="46" Margin="0,0,8,0" Text="{Binding TargetPercent, TargetNullValue=''}" ToolTip="Blank = the instruction's target." AutomationProperties.Name="Target percent" />
+                                    <Grid Width="46" Margin="0,0,8,0">
+                                        <TextBox Text="{Binding TargetPercent, TargetNullValue=''}" ToolTip="Blank = the instruction's target." AutomationProperties.Name="Target percent" />
+                                        <TextBlock Text="{Binding DataContext.TargetPercent, RelativeSource={RelativeSource AncestorType=ItemsControl}, StringFormat='({0})'}" Opacity="0.5" IsHitTestVisible="False" VerticalAlignment="Center" Margin="5,0,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TargetPercent}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
                                     <TextBlock Text="Bin" VerticalAlignment="Center" Margin="0,0,4,0" />
                                     <ComboBox Width="60" Margin="0,0,8,0" AutomationProperties.Name="Binning" ItemStringFormat="{}{0}x{0}"
                                               ItemsSource="{Binding DataContext.BinningChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Binning}" />
