@@ -64,7 +64,7 @@ try {
     $body = "Multi-Filter Sky Flats $ver ([release](https://github.com/$Repo/releases/tag/$ver)): a sequencer instruction that takes sky flats for an ordered list of filters, retrying each until it has its flats or the sky has passed it. It does not manage pointing or tracking."
     ''
     "Pushed $branch to $forkOwner. Open the PR:"
-    "  https://github.com/$UpstreamRepo/compare/main...${forkOwner}:${branch}?expand=1"
+    "  https://github.com/$UpstreamRepo/compare/main...${forkOwner}:nina.plugin.manifests:${branch}?expand=1"
     ''
     'Title:'
     $title
