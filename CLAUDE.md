@@ -36,6 +36,7 @@ Real morning data (2026-12-08, C9E f/10, ASI2600MM) informed the design: a faile
 - No plugin settings, Options page or `PluginOptionsAccessor`: everything is in the instruction.
 - The instruction implements `IValidatable` (camera, the filter wheel when a named filter is in the list, and the settings), so NINA lists the problems before the sequence starts. NINA validates again as the instruction starts and fails it without a message, so `Validate()` also logs and shows an error then.
 - No Moq/FluentAssertions; plugin-side code (Clone, Execute, list editor) has no unit tests because it needs NINA assemblies, so the coverage gate (90% lines) covers `NinaMultiFilterSkyFlats.Core` only.
+- Versions have four parts (X.Y.Z.0, NINA's assembly version format) and release tags are the bare version without a `v`; new features have so far bumped the third part, not the minor.
 - Not adopted from the standards: CommunityToolkit.Mvvm, `Initialize()`-time setup (there is none).
 - `make check` works on this host (GNU Make 4.4.1, winget `ezwinports.make`, per-user, installer hash verified by winget, unsigned, Defender scan clean; open a new shell for PATH). It runs `dotnet format --verify-no-changes`, the document reachability check, the version check, then `scripts/check.ps1` (build + tests with a 90% Core line-coverage gate). `make help` needs grep/sed from Git for Windows on PATH.
 

@@ -35,7 +35,7 @@
 
 ## 0.1.17.0
 
-- The assemblies, namespaces, solution and zip are renamed from SkyFlat.* to NinaMultiFilterSkyFlats (the zip is NinaMultiFilterSkyFlats.<version>.zip). The plugin GUID is unchanged.
+- **Breaking:** the assemblies, namespaces, solution and zip are renamed from SkyFlat.* to NinaMultiFilterSkyFlats (the zip is NinaMultiFilterSkyFlats.<version>.zip). The plugin GUID is unchanged. Sequences saved before this version store the old assembly name in `$type` and no longer load: in the saved sequence file, replace `SkyFlat.Plugin` with `NinaMultiFilterSkyFlats`.
 - Log lines start with `MultiFilterSkyFlats:` (not `SkyFlat:`, which reads like NINA's own instruction) and every notification starts with `Multi-Filter Sky Flats:`.
 - The repository moved to the jewzaam-labs organization; links follow it.
 - Removed the sample sequences, the scripts that generated them and the `.agent` notes.
