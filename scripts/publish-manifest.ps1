@@ -5,7 +5,7 @@
 #      (the authoritative copy: its checksum pins the released zip).
 #   2. Validates it against the vendored schema (make test-manifest).
 #   3. In a clone of nina.plugin.manifests (two remotes: isbeorn's and a fork, found by URL),
-#      syncs main, branches multi-filter-sky-flats/<version>, adds manifests/m/Multi-Filter Sky Flats/<min NINA version>/<version>/manifest.json,
+#      hard-resets main to the upstream main (local commits on main are discarded, so it aborts when main has commits ahead of upstream), branches multi-filter-sky-flats/<version>, adds manifests/m/Multi-Filter Sky Flats/<min NINA version>/<version>/manifest.json,
 #      pushes to the fork, then prints the title, body and compare link; the PR is opened by hand
 #      (gh pr create from a fork failed on a real run).
 # Clone default: ~/source/nina.plugin.manifests, override with -ManifestsRepoDir.
@@ -17,13 +17,20 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'plugin-info.ps1')
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)" } }
+# Network and build children get a timeout and a kill guard (a stalled connection or a credential prompt must not hang the run).
+function Invoke-Guarded($what, $exe, $exeArgs, $ms = 120000) {
+    $p = Start-Process $exe -ArgumentList $exeArgs -PassThru -NoNewWindow
+    $null = $p.Handle
+    if (-not $p.WaitForExit($ms)) { & taskkill /PID $p.Id /T /F | Out-Null; throw "$what timeout" }
+    if ($p.ExitCode -ne 0) { throw "$what failed ($($p.ExitCode))" }
+}
 $ver = Get-AssemblyVersion (Get-AssemblyInfoText)
 $min = if ((Get-AssemblyInfoText) -match 'MinimumApplicationVersion",\s*"([^"]+)"') { $Matches[1] } else { throw 'MinimumApplicationVersion missing' }
 Push-Location $Root
 try {
     Remove-Item manifest.json -ErrorAction SilentlyContinue
-    gh release download $ver --repo $Repo --pattern manifest.json --clobber; Check 'download manifest.json from the release'
-    make test-manifest; Check 'manifest validation'
+    Invoke-Guarded 'download manifest.json from the release' 'gh' @('release', 'download', $ver, '--repo', $Repo, '--pattern', 'manifest.json', '--clobber')
+    Invoke-Guarded 'manifest validation' 'make' @('test-manifest') 300000
 } finally { Pop-Location }
 $manifest = Join-Path $Root 'manifest.json'
 if (-not (Test-Path $ManifestsRepoDir)) { throw "Clone of nina.plugin.manifests (with a fork as a remote) not found at $ManifestsRepoDir" }
@@ -37,8 +44,11 @@ try {
         }
     }
     if (-not $up -or -not $fork) { throw 'Need one remote at isbeorn/nina.plugin.manifests and one at a fork' }
-    git fetch $up main; Check 'fetch'
+    # git writes progress to stderr, which 'Stop' turns into a terminating error in PowerShell 5.1; the exit codes are checked instead.
+    $ErrorActionPreference = 'Continue'
+    Invoke-Guarded 'fetch' 'git' @('fetch', $up, 'main')
     git checkout main; Check 'checkout main'
+    if ([int](git rev-list --count "$up/main..main") -gt 0) { throw "main has commits ahead of $up/main; move them before running this script" }
     git reset --hard "$up/main"; Check 'reset'
     $branch = "multi-filter-sky-flats/$ver"
     git checkout -B $branch; Check 'branch'
@@ -49,7 +59,7 @@ try {
     git add -- $dest; Check 'add'
     if (-not (git diff --staged --name-only)) { 'Already in upstream; nothing to submit.'; return }
     git commit -m "Add Multi-Filter Sky Flats $ver"; Check 'commit'
-    git push --force-with-lease $fork $branch; Check 'push'
+    Invoke-Guarded 'push' 'git' @('push', '--force-with-lease', $fork, $branch)
     $title = "Add Multi-Filter Sky Flats $ver"
     $body = "Multi-Filter Sky Flats $ver ([release](https://github.com/$Repo/releases/tag/$ver)): a sequencer instruction that takes sky flats for an ordered list of filters, retrying each until it has its flats or the sky has passed it. It does not manage pointing or tracking."
     ''
