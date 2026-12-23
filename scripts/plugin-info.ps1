@@ -6,7 +6,7 @@ $BuildOutput = Join-Path $Root 'src\NinaMultiFilterSkyFlats\bin\Release\net8.0-w
 # NINA's per-user plugin folder; the folder name is the plugin's AssemblyTitle.
 $InstallDir = Join-Path $env:LOCALAPPDATA 'NINA\Plugins\3.0.0\Multi-Filter Sky Flats'
 
-function Get-AssemblyInfoText { Get-Content (Join-Path $Root $AssemblyInfoRelative) -Raw }
+function Get-AssemblyInfoText { Get-Content (Join-Path $Root $AssemblyInfoRelative) -Raw -Encoding utf8 }
 # The value of a version attribute such as AssemblyVersion("0.1.0.0") in the given AssemblyInfo text.
 function Get-AssemblyVersion($text, $attribute = 'AssemblyVersion') {
     if ($text -match ($attribute + '\("([0-9.]+)"\)')) { return $Matches[1] }

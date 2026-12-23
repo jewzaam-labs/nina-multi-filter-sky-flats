@@ -2,6 +2,8 @@
 .DEFAULT_GOAL := check
 PWSH ?= powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass
 PYTHON ?= python
+# Packages run by test-manifest never run their install scripts.
+export npm_config_ignore_scripts := true
 
 .PHONY: help check sync-description test-description restore build-release build-package build-manifest install uninstall publish-manifest test-format test-reachability test-unit test-coverage test-manifest version-check format clean
 
