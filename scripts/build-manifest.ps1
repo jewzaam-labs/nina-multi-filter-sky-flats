@@ -27,7 +27,9 @@ if (-not $InstallerUrl) { throw 'No installer URL: set -InstallerUrl, INSTALLER_
 if ($InstallerUrl -notmatch [regex]::Escape("/$ver/")) { throw "Installer URL '$InstallerUrl' does not contain /$ver/" }
 $tags = @((Meta 'Tags').Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $descriptions = [ordered]@{ ShortDescription = (Attr 'AssemblyDescription\("([^"]+)"\)') }
-foreach ($k in 'LongDescription', 'FeaturedImageURL', 'ScreenshotURL', 'AltScreenshotURL') { $v = Meta $k; if ($v) { $descriptions[$k] = $v } }
+foreach ($k in 'LongDescription', 'ScreenshotURL', 'AltScreenshotURL') { $v = Meta $k; if ($v) { $descriptions[$k] = $v } }
+# NINA shows FeaturedImageURL as the plugin logo; pinned to this version's tag like the description's links.
+$descriptions['FeaturedImageURL'] = "https://raw.githubusercontent.com/jewzaam-labs/nina-multi-filter-sky-flats/$ver/assets/icon.png"
 $manifest = [ordered]@{
     Name = (Attr 'AssemblyTitle\("([^"]+)"\)')
     Identifier = (Attr 'Guid\("([0-9a-fA-F-]+)"\)')
