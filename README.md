@@ -1,5 +1,7 @@
 # nina-multi-filter-sky-flats
 
+<img src="assets/icon.png" alt="Plugin icon" width="96">
+
 A NINA plugin with one sequencer instruction, Multi-Filter Sky Flats. It takes sky flats for a list of filters, one after another. It finishes when each filter has its flats or the sky has passed that filter.
 
 Created-by: Claude Code
@@ -12,6 +14,7 @@ Created-by: Claude Code
 - [Description](docs/description.md): the text NINA shows for the plugin; copied into the build by `make sync-description`.
 - [Research](docs/background/research.md): early-design background on twilight sky brightness, with sources.
 - [Validation data](docs/background/validation.md): early-design measurements from real morning flats.
+- Icon: [SVG](assets/icon.svg) and [PNG](assets/icon.png); the manifest's `FeaturedImageURL` (NINA's plugin logo) points at the PNG at the release tag.
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md): layout, and what has and has not been tested.
 
